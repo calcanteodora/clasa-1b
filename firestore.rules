@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Contul trebuie să aibă adresa confirmată (Google o confirmă singur; la email și parolă, prin link-ul primit).
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+    function email() { return request.auth.token.email.lower(); }
+    function acces() { return get(/databases/$(database)/documents/acces/lista).data; }
+    function isAdmin() { return signedIn() && email() in acces().admini; }
+    function isMember() { return isAdmin() || (signedIn() && email() in acces().parinti); }
+
+    // Lista de acces. Primul cont care intră în aplicație devine administrator.
+    match /acces/lista {
+      allow read: if signedIn() && (resource == null || isMember());
+      allow create: if signedIn() && request.resource.data.admini == [email()];
+      allow update, delete: if isAdmin();
+    }
+
+    // Cererile de acces: fiecare își trimite cererea lui, administratorii aprobă sau resping.
+    match /cereri/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'nume', 'copil', 'data', 'status'])
+        && request.resource.data.email == email()
+        && request.resource.data.status == 'nou'
+        && request.resource.data.nume is string && request.resource.data.nume.size() <= 100
+        && request.resource.data.copil is string && request.resource.data.copil.size() <= 100
+        && (resource == null || resource.data.status != 'aprobat');
+      allow update, delete: if isAdmin();
+    }
+
+    // Ce copil are fiecare cont: părintele își vede doar legătura lui; administratorii le văd și le schimbă.
+    match /legaturi/{mail} {
+      allow read: if signedIn() && (email() == mail || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Voturile din aplicație: un vot pe copil, vizibil ca număr pentru toți membrii.
+    match /voturi/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember()
+        && request.resource.data.keys().hasOnly(['d', 'c', 'i', 't'])
+        && request.resource.data.i is int
+        && id == request.resource.data.d + '_' + request.resource.data.c;
+      allow delete: if isMember();
+    }
+
+    // Mesajele către școală: orice membru poate trimite; doar administratorii le citesc.
+    match /mesaje/{id} {
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['text', 'catre', 'nume', 'email', 'copil', 'data', 'gata'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+        && request.resource.data.gata == false
+        && (request.resource.data.email == '' || request.resource.data.email == email());
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Datele clasei: părinții citesc, administratorii modifică.
+    match /clasa/{doc} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // Cadourile pentru doamne: doar administratorii.
+    match /privat/{doc} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

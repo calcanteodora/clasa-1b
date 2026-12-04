@@ -120,6 +120,11 @@ section.card{scroll-margin-top:12px}
 .legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}.legend i.dot{width:8px;height:8px;border-radius:50%;background:var(--blue)}
 .doc.song{background:light-dark(#ffe9ec,#4a1b24);color:light-dark(#b3001e,#ff9aa9)}.doc.song::before{width:0;height:0;border:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;border-radius:0}
 .trip{display:grid;gap:10px;margin-top:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 14px;border-radius:99px;background:var(--field)}
+.seg button{border:0;background:transparent;border-radius:99px;min-height:40px;font-weight:800;color:inherit;box-shadow:none}.seg button.on{background:var(--btn);color:#fff}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.acts .ordt{grid-column:1/-1;justify-self:end;min-height:36px;font-size:14px;padding:0 14px}.acts .ordt.on{background:var(--btn);color:#fff}
+.acts button{min-width:0;white-space:normal;line-height:1.2}
+.mypay{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--field)}.mypay.ok{color:var(--grn,inherit)}
 details.proj>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px}details.proj>summary::-webkit-details-marker{display:none}
 details.proj .chev{flex:none;width:12px;height:12px;border-right:3px solid var(--blue);border-bottom:3px solid var(--blue);transform:rotate(45deg);margin:0 6px 6px 0;transition:transform .2s}
 details.proj[open] .chev{transform:rotate(-135deg);margin:6px 6px 0 0}details.proj[open]>summary{margin-bottom:10px}
@@ -229,7 +234,7 @@ const PRIV=['cadouri','eu'];const pathOf=k=>(PRIV.includes(k)?'privat/':'clasa/'
 const lowerList=a=>(a||[]).map(x=>String(x).toLowerCase());
 function onSnap(snap){let ch=!loaded;
  snap.docs.forEach(d=>{if(!KEYS.includes(d.id)||dirty.has(d.id))return;const nv=profClean(d.id,Object.assign(DEF[d.id](),clone(d.data()||{})));if(JSON.stringify(nv)!==JSON.stringify(S[d.id])){S[d.id]=nv;ch=true}});
- loaded=true;if(!snap.metadata.fromCache&&!dirty.size)st(ro?'Doar citire':'Salvat');if(ch)soft()}
+ loaded=true;if(!dirty.size)st(snap.metadata.fromCache&&!navigator.onLine?'Fără internet':(ro?'Doar citire':'Salvat'));if(ch)soft()}
 function onErr(e){loaded=true;st(e&&e.code==='permission-denied'?'Fără acces':'Nu pot citi datele');render()}
 const isPass=u=>!!u&&(u.providerData||[]).some(p=>p&&p.providerId==='password')&&!(u.providerData||[]).some(p=>p&&p.providerId==='google.com');
 function setGate(g,msg){GATE=g;loaded=true;st(msg);render()}
@@ -529,9 +534,9 @@ function temaForm(x,pre={}){const subs=[...new Set(Object.values(S.orar.zile).fl
 
 /* BANI */
 V_.bani=()=>{if(V.det)return colDetail(V.det);const sub=V.sub;
- let h=`<div class="between"><h2>Bani</h2></div><div class="tabs"><button class="${sub==='col'?'on':''}" data-a="bsub" data-v="col">Colectări și comenzi</button><button class="${sub==='fond'?'on':''}" data-a="bsub" data-v="fond">Fonduri și cheltuieli</button></div>`;
+ let h=`<h2>Bani</h2><div class="seg" role="tablist" aria-label="Bani"><button role="tab" aria-selected="${sub==='col'}" class="${sub==='col'?'on':''}" data-a="bsub" data-v="col">Colectări</button><button role="tab" aria-selected="${sub==='fond'}" class="${sub==='fond'?'on':''}" data-a="bsub" data-v="fond">Fonduri</button></div>`;
  if(sub==='col'){const open=S.colectari.items.filter(k=>k.status!=='incheiat'),done=S.colectari.items.filter(k=>k.status==='incheiat');
-  if(!ro)h+=`<div class="btns" style="margin:0 0 14px"><button class="pri" data-a="col-new">Colectare nouă</button><button class="say" data-a="m-pay">Trimite datele de plată</button></div>`;
+  if(!ro)h+=`<div class="acts"><button class="pri" data-a="col-new">Colectare nouă</button><button class="say" data-a="m-pay">Datele de plată</button>${open.length>1?`<button class="ghost ordt ${V.ord?'on':''}" data-a="col-ord" aria-pressed="${!!V.ord}">${V.ord?'Gata':'Ordine'}</button>`:''}</div>`;
   h+=`<div class="grid two">${open.map(colCard).join('')||'<p class="empty">Nicio colectare deschisă.</p>'}</div>`;
   if(done.length)h+=`<details class="card"><summary style="font-weight:800;cursor:pointer;min-height:40px;display:flex;align-items:center">Încheiate (${done.length})</summary>${done.map(colCard).join('')}</details>`;return h}
  const fid=V.fond;const mv=S.fonduri.miscari.filter(m=>fid==='all'||m.fond===fid).sort((a,b)=>b.data.localeCompare(a.data));
@@ -543,7 +548,10 @@ V_.bani=()=>{if(V.det)return colDetail(V.det);const sub=V.sub;
 function colCard(k){const s=colStats(k);return `<div class="card"><div class="between"><h3><a href="#bani" data-a="col-open" data-id="${k.id}" style="color:inherit">${esc(k.titlu)}</a></h3><span class="pill ${k.status==='strangem'?'y':k.status==='incheiat'?'g':''}">${esc(statName(k.status))}</span></div>
  <div class="mute">${k.mod==='liber'?'Contribuție liberă, fără liste':k.mod==='cant'?lei(k.pret)+' bucata':k.mod==='var'?vars(k).map(v=>v.n+': '+lei(v.p)).join(' / '):(+k.pret?lei(k.pret)+' de copil':'preț de stabilit')} · ${TG[k.tinta]}${k.termen?' · până '+esc(cand(k.termen)):''}</div>
  ${k.mod==='liber'?`<div class="big" style="margin-top:8px">${lei(s.strans)}</div><div class="mute">${s.platit} contribuții</div>`:`<div class="bar2"><i style="width:${s.n?Math.round(s.platit/s.n*100):0}%"></i></div><div class="between small"><span>${s.platit} din ${s.n} au plătit</span><b>${lei(s.strans)}${s.total?' din '+lei(s.total):''}</b></div>`}
- <div class="btns"><button class="pri sm" data-a="col-open" data-id="${k.id}">Deschide</button>${!ro&&k.status!=='incheiat'?`<span class="ord" role="group" aria-label="Ordinea pe listă"><button class="mv" data-a="col-mv" data-id="${k.id}" data-d="-1" aria-label="Mută mai sus" title="Mută mai sus">▲</button><button class="mv" data-a="col-mv" data-id="${k.id}" data-d="1" aria-label="Mută mai jos" title="Mută mai jos">▼</button></span>`:''}<button class="say sm" data-a="m-col" data-id="${k.id}" data-k="${k.status==='strangem'?'remind':'status'}">${k.status==='strangem'?'Reamintire':'Anunță statusul'}</button></div></div>`}
+ <div class="btns"><button class="pri sm" data-a="col-open" data-id="${k.id}">Deschide</button>${!ro&&V.ord&&k.status!=='incheiat'?`<span class="ord" role="group" aria-label="Ordinea pe listă"><button class="mv" data-a="col-mv" data-id="${k.id}" data-d="-1" aria-label="Mută mai sus" title="Mută mai sus">▲</button><button class="mv" data-a="col-mv" data-id="${k.id}" data-d="1" aria-label="Mută mai jos" title="Mută mai jos">▼</button></span>`:''}${V.ord?'':`<button class="say sm" data-a="m-col" data-id="${k.id}" data-k="${k.status==='strangem'?'remind':'status'}">${k.status==='strangem'?'Reamintire':'Statusul pe grup'}</button>`}</div>${ro?myPay(k):''}</div>`}
+/* Ce vede un părinte pe cardul colectării: doar situația copilului lui. */
+function myPay(k){const c=kid(MYKID);if(!c||k.mod==='liber'||!target(k.tinta).some(x=>x.id===c.id))return '';const x=k.copii[c.id]||{},d=due(k,c);
+ return `<p class="small mypay ${x.ok?'ok':x.nu?'':'due'}">${x.nu?'Nu participați.':x.ok?`✓ Ați plătit${x.p?' '+lei(x.p):''}.`:`De plătit pentru ${esc(c.nume)}: <b>${d?lei(d):'suma se anunță'}</b>`}</p>`}
 function colDetail(id){const k=S.colectari.items.find(x=>x.id===id);if(!k){V.det=null;return V_.bani()}const s=colStats(k),ks=target(k.tinta).sort((a,b)=>pnm(a).localeCompare(pnm(b),'ro')),si=STAT.findIndex(x=>x[0]===k.status);
  let h=`<button class="ghost sm" data-a="back">← Toate colectările</button><div class="between"><h2>${esc(k.titlu)}</h2><span class="r"><button class="sm" data-a="col-edit" data-id="${k.id}">Modifică</button>${delBtn('colectari',k.id)}</span></div>
  <div class="card"><div class="mute">${k.mod==='liber'?'Contribuție liberă, fără liste pe grup':k.mod==='cant'?'Comandă pe bucăți: '+lei(k.pret)+' bucata':k.mod==='var'?'Variante: '+vars(k).map(v=>v.n+' '+lei(v.p)).join(', '):(+k.pret?lei(k.pret)+' de copil':'Prețul nu e stabilit încă')} · pentru ${TG[k.tinta]}${k.termen?' · termen '+esc(fmt(k.termen)):''}${k.resp?' · se ocupă '+esc(k.resp):''}</div>${k.nota?`<p>${esc(k.nota)}</p>`:''}${k.link&&/^https:\/\//.test(k.link)?`<p><a href="${esc(k.link)}" target="_blank" rel="noopener">Link produs</a></p>`:''}
@@ -918,6 +926,7 @@ const A={
  bdl:async()=>{const t=JSON.stringify(S),fn='copie-clasa-'+today()+'.json';
   if(PLAT==='cl'){if(!DL)return;try{await DL.save({filename:fn,data:t});toast('Copia e salvată')}catch(e){if(!e||e.code!=='declined')toast(e&&e.code==='host_unavailable'?'Deschide aplicația în browser ca să descarci.':'Nu am putut salva copia.')}return}
   const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Copia e descărcată')},
+ 'col-ord':()=>{V.ord=!V.ord;render()},
  backup:(d,b)=>{const t=JSON.stringify(S);copyText(t,b);const ta=$('#imp');if(ta&&!ta.value){ta.value=t;ta.select()}},
  import:()=>{const ta=$('#imp');let n;try{n=JSON.parse(ta.value)}catch(e){toast('Textul nu e o copie validă');return}if(!n||!n.copii){toast('Textul nu e o copie validă');return}withUndo('Am încărcat copia.',KEYS,()=>{KEYS.forEach(k=>{if(n[k])S[k]=Object.assign(DEF[k](),n[k])})});MIGR=false},
  'imp-run':()=>impRun(),'imp-apply':()=>impApply(),'imp-clear':()=>{IMP.res=null;render()},

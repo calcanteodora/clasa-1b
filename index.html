@@ -120,6 +120,7 @@ section.card{scroll-margin-top:12px}
 .legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}.legend i.dot{width:8px;height:8px;border-radius:50%;background:var(--blue)}
 .doc.song{background:light-dark(#ffe9ec,#4a1b24);color:light-dark(#b3001e,#ff9aa9)}.doc.song::before{width:0;height:0;border:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;border-radius:0}
 .trip{display:grid;gap:10px;margin-top:8px}
+.gbtn{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:0 20px 0 14px;border-radius:99px;background:#fff;color:#1f1f1f;border:1px solid #747775;font-weight:700;font-size:16px;cursor:pointer}.gbtn:hover{background:#f2f2f2}.gbtn .glogo{width:20px;height:20px;flex:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 14px;border-radius:99px;background:var(--field)}
 .seg button{border:0;background:transparent;border-radius:99px;min-height:40px;font-weight:800;color:inherit;box-shadow:none}.seg button.on{background:var(--btn);color:#fff}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.acts .ordt{grid-column:1/-1;justify-self:end;min-height:36px;font-size:14px;padding:0 14px}.acts .ordt.on{background:var(--btn);color:#fff}
@@ -300,7 +301,7 @@ async function askAccess(){const prof=!!($('#g_prof')&&$('#g_prof').checked),num
 const gnote=()=>`${AUTHERR?`<p class="warn" style="margin:12px 0 0">${esc(AUTHERR)}</p>`:''}${AUTHMSG?`<p class="okmsg">${esc(AUTHMSG)}</p>`:''}`;
 function gateView(){const W='max-width:560px';
  if(GATE==='login')return `<div class="card" style="${W}"><h2>Caietul clasei I B</h2><p>Intră cu contul Google sau cu email și parolă. Prima dată ceri acces, iar Teo te aprobă.</p>
-  <div class="btns"><button class="say" data-a="login">Intră cu Google</button></div>
+  <div class="btns"><button class="gbtn" data-a="login"><svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Intră cu Google</span></button></div>
   <p class="mute small" style="margin:16px 0 6px">sau cu email și parolă</p>
   <label class="f" for="g_em">Email</label><input id="g_em" type="email" autocomplete="email" inputmode="email">
   <label class="f" for="g_pw">Parola</label><input id="g_pw" type="password" autocomplete="current-password" minlength="6">
@@ -863,7 +864,7 @@ function migrate4(){setTimeout(migrate5,400);if(S.setari.v4||!S.copii.items.leng
  if(e6&&!(e6.cantece||[]).length){e6.cantece=[Y(['Lume multă se adună (cântecul popular)','Ya-LZS6Vw8s'])];ch.add('evenimente')}
  if(!S.documente.items.some(d=>/ROI|Regulament/i.test(d.titlu))){S.documente.items.push({id:uid(),titlu:'Regulamentul de organizare și funcționare (ROF)',cat:'Școala',link:'https://share.google/s09NbmebiaeVWTAdD',nota:''});ch.add('documente')}
  S.setari.v4=true;ch.add('setari');ch.forEach(k=>save(k))}
-function render(){moreUpd();if(loaded&&!GATE&&!ro&&mode==='db'&&!MIGR){MIGR=true;setTimeout(migrate,300)}const t=tab();nav();const s=S.setari;$('#h1').textContent=s.clasa?'Clasa '+s.clasa:'Caietul clasei';$('#sub').textContent=s.porecla||s.scoala||'Caietul clasei';
+function render(){moreUpd();if(loaded&&!GATE&&!ro&&mode==='db'&&!MIGR){MIGR=true;setTimeout(migrate,300)}const t=tab();nav();const s=S.setari;const pre=GATE||!loaded;$('#h1').textContent=pre?'Clasa I B':(s.clasa?'Clasa '+s.clasa:'Caietul clasei');$('#sub').textContent=pre?'Steluțele de mare':(s.porecla||s.scoala||'Caietul clasei');
  document.body.classList.toggle('gate',!!GATE);if(GATE){$('#app').innerHTML=gateView();return}
  if(!loaded){$('#app').innerHTML='<p class="empty">Se încarcă…</p>';return}
  $('#app').innerHTML=(ro?'':'')+(V_[t]||V_.acasa)();

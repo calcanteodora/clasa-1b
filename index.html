@@ -486,7 +486,7 @@ function decRes(d){const n=Math.max(S.copii.items.length,+S.setari.nrCopii||0),v
 const V_={};
 V_.acasa=()=>{if(loaded&&!S.copii.items.length&&mode==='db')return onboarding();
  const t=today(),s=nextSchool(t),sub=subjects(s),p=pack(s),tm=dueTeme(s),evm=S.evenimente.items.filter(e=>e.data===s),e=exc(s);
- const ev=S.evenimente.items.filter(x=>x.data&&x.data>=t&&x.data!==s).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,3),fx=S.avizier.items.filter(a=>a.fix);
+ const ev=S.evenimente.items.filter(x=>x.data&&x.data>=t&&x.data!==s).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,3),fx=S.avizier.items.filter(a=>a.fix&&a.cat!=='Bani și plăți').sort((a,b)=>(/prescurt/i.test(a.titlu)?1:0)-(/prescurt/i.test(b.titlu)?1:0));
  let h=(!ro&&CERERI.length?`<div class="warn"><b>${CERERI.length===1?'O cerere nouă':CERERI.length+' cereri noi'} de acces</b><button class="pri sm" data-a="go-setari">Vezi</button></div>`:'')+`<div class="card hero"><div class="between"><h2 style="margin:0">${zile(s)===1?'Mâine':'Următoarea zi de școală'}: ${esc(fmt(s))}</h2><span class="pill">${esc(cand(s))}</span></div>
  ${e&&e.nota?`<p style="margin:8px 0 0"><b>${esc(excName(e.tip))}:</b> ${esc(e.nota)}</p>`:''}
  <div class="subj">${sub.map(x=>`<span>${esc(x)}</span>`).join('')||'<span>Orarul nu e completat</span>'}</div>
@@ -496,9 +496,10 @@ V_.acasa=()=>{if(loaded&&!S.copii.items.length&&mode==='db')return onboarding();
  ${evm.map(x=>`<p style="margin:8px 0 0"><b>${esc(x.titlu)}</b>${x.tinutaF?`<br><span class="small">Fete: ${esc(x.tinutaF)}</span>`:''}${x.tinutaB?`<br><span class="small">Băieți: ${esc(x.tinutaB)}</span>`:''}</p>`).join('')}
  ${p.length?`<p class="small" style="margin:10px 0 0;opacity:.85">Faceți ghiozdanul împreună: copilul pune, adultul verifică.</p>`:''}
  ${ro?'':`<div class="btns"><button class="say" data-a="m-maine">Trimite pe grup</button><button class="btn onblue" data-a="teme-add">Notează o temă</button></div>`}</div>`;
- h+=myCard();if(!ro)h+=todoCard();
+ h+=myCard();
  h+=`<div class="card"><div class="between"><h3>Urmează</h3><a class="btn ghost sm" href="#evenimente">Toate</a></div>${ev.map(evRow).join('')||'<p class="empty">Nimic programat.</p>'}</div>`;
  if(fx.length)h+=`<div class="card"><h3>De știut</h3>${fx.map(a=>`<div class="row" style="display:block"><b>${esc(a.titlu)}</b><div class="small" style="white-space:pre-line">${esc(a.text)}</div></div>`).join('')}</div>`;
+ if(!ro)h+=todoCard();
  return h};
 function todoCard(){const t=today(),out=[];
  S.colectari.items.filter(k=>k.status==='strangem'&&k.mod!=='liber').forEach(k=>{const s=colStats(k);if(s.n&&s.platit<s.n)out.push({t:k.titlu,s:(s.n-s.platit)+' n-au plătit',x:`data-a="col-open" data-id="${k.id}"`,h:'#bani'})});
@@ -512,17 +513,16 @@ let MYKID=(()=>{try{return localStorage.getItem('clasa-copil')||''}catch(e){retu
 function setMy(v){if(LOCK())return;MYKID=v;try{localStorage.setItem('clasa-copil',v)}catch(e){}render()}
 function mine(c){const t=today(),out=[];
  S.colectari.items.filter(k=>k.status!=='incheiat'&&k.mod!=='liber'&&target(k.tinta).some(x=>x.id===c.id)).forEach(k=>{const x=k.copii[c.id]||{};if(x.nu)return;const d=due(k,c);
-  out.push(x.ok?{ok:1,t:k.titlu,s:'plătit'+(x.p?', '+lei(x.p):'')}:{t:k.titlu,s:(d?lei(d):k.mod==='var'?'alegi varianta':k.mod==='cant'?'spui câte bucăți':'suma se anunță')+(k.termen?', '+cand(k.termen):''),id:k.id})});
- S.liste.items.filter(l=>!l.ascuns&&(!l.termen||l.termen>=t)&&target(l.tinta).some(x=>x.id===c.id)).forEach(l=>out.push(l.bifat[c.id]?{ok:1,t:l.titlu,s:'predat'}:{t:l.titlu,s:l.termen?'de predat '+cand(l.termen):'de predat'}));
- const md=mondays().find(d=>d>=t&&(S.rotatie.slots[d]||[]).includes(c.id));if(md)out.push({t:S.rotatie.titlu,s:fmtS(md)+', '+cand(md)});
+  out.push(x.ok?{ok:1,t:k.titlu,s:'plătit'+(x.p?', '+lei(x.p):'')}:{d:k.termen||'',t:k.titlu,s:(d?lei(d):k.mod==='var'?'alegi varianta':k.mod==='cant'?'spui câte bucăți':'suma se anunță')+(k.termen?', '+cand(k.termen):''),id:k.id})});
+ S.liste.items.filter(l=>!l.ascuns&&(!l.termen||l.termen>=t)&&target(l.tinta).some(x=>x.id===c.id)).forEach(l=>out.push(l.bifat[c.id]?{ok:1,t:l.titlu,s:'predat'}:{d:l.termen||'',t:l.titlu,s:l.termen?'de predat '+cand(l.termen):'de predat'}));
+ const md=mondays().find(d=>d>=t&&(S.rotatie.slots[d]||[]).includes(c.id));if(md)out.push({d:md,t:S.rotatie.titlu,s:fmtS(md)+', '+cand(md)});
  return out}
 function myCard(){const ks=kids();if(!ks.length||PROF)return '';
  if(!MYKID||!kid(MYKID))return LOCK()?'':`<div class="card mine"><h3>Al cui părinte ești?</h3><p class="mute">Alege copilul și vezi aici doar ce te privește: ce ai de plătit, ce ai de predat și când ai Luni dulci.</p><select id="mykid" aria-label="Copilul tău"><option value="">Alege copilul</option>${ks.map(c=>`<option value="${c.id}">${esc(nm(c))}</option>`).join('')}</select></div>`;
- const c=kid(MYKID),it=mine(c),todo=it.filter(i=>!i.ok),done=it.filter(i=>i.ok),s=S.setari;
+ const c=kid(MYKID),it=mine(c),todo=it.filter(i=>!i.ok).sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')),done=it.filter(i=>i.ok);
  return `<div class="card mine"><div class="between"><h3>Pentru ${esc(c.nume)}</h3>${ro&&PLAT==='fb'?'':'<button class="ghost sm pub" data-a="my-change">Alt copil</button>'}</div>
  ${todo.map(i=>`<div class="row"><span>${i.id?`<a href="#bani" data-a="col-open" data-id="${i.id}" style="color:inherit;font-weight:800">${esc(i.t)}</a>`:`<b>${esc(i.t)}</b>`}</span><span class="r small">${esc(i.s)}</span></div>`).join('')||'<p class="empty">Nimic de plătit sau de predat acum.</p>'}
- ${done.length?`<div class="small mute" style="margin-top:8px">Gata: ${done.map(i=>esc(i.t)).join(', ')}</div>`:''}<div class="btns" style="margin-top:8px"><a class="btn ghost sm" href="#teme">A lipsit? Cere tema pe grup</a></div>
- ${todo.some(i=>i.id)&&(s.iban||s.revolut||s.cash)?`<div class="small" style="margin-top:10px">${s.iban?`Cont: <b>${esc(s.iban)}</b>${s.semnatura?' ('+esc(s.semnatura)+')':''}<br>`:''}${s.revolut?`Revolut: <b>${esc(s.revolut)}</b><br>`:''}${s.cash?esc(s.cash):''}</div>`:''}</div>`}
+ ${done.length?`<div class="small mute" style="margin-top:8px">Gata: ${done.map(i=>esc(i.t)).join(', ')}</div>`:''}<div class="btns" style="margin-top:8px"><a class="btn ghost sm" href="#teme">A lipsit? Cere tema pe grup</a></div></div>`}
 function onboarding(){return `<h2>Bun venit în caietul clasei</h2><div class="card"><p>Baza de date e goală. Începe cu lista copiilor, apoi orarul.</p><div class="btns"><a class="btn pri" href="#clasa">Adaugă copiii</a><a class="btn" href="#calendar">Completează orarul</a><a class="btn" href="#setari">Setări</a></div></div>`}
 function evRow(e){const d=e.data?D(e.data):null;return `<div class="day"><div class="dd">${d?d.getDate():'?'}<small>${d?esc(d.toLocaleDateString('ro-RO',{month:'short'})):'se anunță'}</small></div><div><a href="#evenimente" data-a="ev-open" data-id="${e.id}" style="color:inherit"><b>${esc(e.titlu)}</b></a><div class="mute">${[e.ora,e.loc,e.data?cand(e.data):''].filter(Boolean).map(esc).join(' · ')}</div></div></div>`}
 function birthdays(n){const t=today(),y=+t.slice(0,4),out=[];S.copii.items.forEach(c=>{if(!c.zi)return;for(const yy of [y,y+1]){const d=yy+c.zi.slice(4);const z=zile(d);if(z>=0&&z<=n){out.push({c,d});break}}});return out.sort((a,b)=>a.d.localeCompare(b.d))}
@@ -857,7 +857,8 @@ function migrate(){setTimeout(migrate4,200);if(S.setari.v3||!S.copii.items.lengt
   .forEach(([d,p,t,n])=>{if(!S.orar.exceptii.some(e=>e.data===d||(e.pana&&e.data<=d&&d<=e.pana&&e.tip===t))){S.orar.exceptii.push({id:uid(),data:d,pana:p,tip:t,nota:n,orar:''});ch.add('orar')}});
  S.setari.v3=true;ch.add('setari');ch.forEach(k=>save(k))}
 
-function migrate6(){if(S.setari.v6||!S.copii.items.length)return;let j=JSON.stringify(S.proiecte);const R={'34413af4659232e4f6a621c759c41928':'63685f8d16ad868fe1bbff3241d9c48a','8a9eab61a8ee44581af88b3808b534dc':'eed581d08b96518f57bbc2d1b930379a','4e4e6bd30f62429864683a2ad258f86c':'8367c39e7167c77bda6fa9bf6bb4576d','34033d680744280de683d8f3a4a3c212':'c82c831b588e9b8d5d58f84b589a145b','f3c22917ea226cb4d01e5e15301b9cbf':'5acd8ad57601dcd8831b12b0a272ea8d'};const j0=j;for(const k in R)j=j.split(k).join(R[k]);if(j!==j0){S.proiecte=JSON.parse(j);save('proiecte')}S.setari.v6=true;save('setari')}
+function migrate7(){if(S.setari.v7||!S.copii.items.length)return;let ch=0;S.avizier.items.forEach(a=>{if((a.id==='a1'||a.id==='a2')&&a.fix){a.fix=false;ch=1}if(a.id==='a6'&&!a.fix){a.fix=true;ch=1}});if(ch)save('avizier');S.setari.v7=true;save('setari')}
+function migrate6(){setTimeout(migrate7,400);if(S.setari.v6||!S.copii.items.length)return;let j=JSON.stringify(S.proiecte);const R={'34413af4659232e4f6a621c759c41928':'63685f8d16ad868fe1bbff3241d9c48a','8a9eab61a8ee44581af88b3808b534dc':'eed581d08b96518f57bbc2d1b930379a','4e4e6bd30f62429864683a2ad258f86c':'8367c39e7167c77bda6fa9bf6bb4576d','34033d680744280de683d8f3a4a3c212':'c82c831b588e9b8d5d58f84b589a145b','f3c22917ea226cb4d01e5e15301b9cbf':'5acd8ad57601dcd8831b12b0a272ea8d'};const j0=j;for(const k in R)j=j.split(k).join(R[k]);if(j!==j0){S.proiecte=JSON.parse(j);save('proiecte')}S.setari.v6=true;save('setari')}
 function migrate5(){setTimeout(migrate6,400);if(S.setari.v5||!S.copii.items.length)return;if(!S.setari.porecla)S.setari.porecla='Steluțele de mare';S.setari.v5=true;save('setari')}
 function migrate4(){setTimeout(migrate5,400);if(S.setari.v4||!S.copii.items.length)return;const ch=new Set(),Y=u=>({n:u[0],u:'https://youtu.be/'+u[1]});
  if(!S.proiecte.items.length){S.proiecte.items.push(

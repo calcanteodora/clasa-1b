@@ -246,6 +246,8 @@ function setGate(g,msg){GATE=g;loaded=true;st(msg);render()}
 async function enter(u){const run=++RUN;USER=u;UNS.splice(0).forEach(f=>f());S={};KEYS.forEach(k=>S[k]=DEF[k]());loaded=false;ro=false;document.body.classList.remove('ro');MYREQ=null;CERERI=[];VOT={};MESAJE=[];LEG={};WMSG='';
  if(!u)return setGate('login','Neconectat');
  if(isPass(u)&&!u.emailVerified)return setGate('verify','Confirmă adresa');
+ /* O sesiune păstrată de dinainte de confirmarea adresei e refuzată de baza de date: o reîmprospătăm la fiecare intrare. */
+ if(isPass(u)){try{await u.getIdToken(true)}catch(e){}if(run!==RUN)return}
  st('Se încarcă…');const em=(u.email||'').toLowerCase();let acc=null;
  try{const r=await FS.doc('acces/lista').get();acc=r.exists?r.data():null;
   if(!acc){acc={admini:[em],parinti:[]};await FS.doc('acces/lista').set(acc)}}
@@ -297,7 +299,10 @@ async function pwReset(){const em=gval('g_em');if(!em)return gErr('Scrie mai în
 async function verified(){try{await AUTH.currentUser.reload();const u=AUTH.currentUser;if(u&&u.emailVerified){await u.getIdToken(true);AUTHMSG='';AUTHERR='';enter(u)}else gErr('Încă nu văd adresa confirmată. Deschide link-ul din email, apoi apasă din nou.')}catch(e){gErr(authMsg(e))}}
 async function resendVer(){try{await AUTH.currentUser.sendEmailVerification();gMsg('Am retrimis emailul. Uită-te și în Spam.')}catch(e){gErr(authMsg(e))}}
 async function askAccess(){const prof=!!($('#g_prof')&&$('#g_prof').checked),nume=gval('g_nume'),copil=prof?'(cadru didactic)':gval('g_copil');if(!nume||!copil)return gErr(prof?'Scrie numele tău.':'Scrie numele tău și numele copilului.');
- try{await FS.doc('cereri/'+USER.uid).set({email:(USER.email||'').toLowerCase(),nume,copil,data:today()+'T'+new Date().toTimeString().slice(0,5),status:'nou'});AUTHERR=''}catch(e){gErr('Nu s-a trimis cererea. Mai încearcă o dată.')}}
+ const doc={email:(USER.email||'').toLowerCase(),nume,copil,data:today()+'T'+new Date().toTimeString().slice(0,5),status:'nou'};
+ /* Dacă cererea e respinsă, de obicei e o sesiune veche (de dinainte de confirmarea adresei): o reîmprospătăm și mai încercăm o dată. */
+ try{await FS.doc('cereri/'+USER.uid).set(doc);AUTHERR=''}
+ catch(e){try{await AUTH.currentUser.getIdToken(true);await FS.doc('cereri/'+USER.uid).set(doc);AUTHERR='';return}catch(e2){gErr('Nu s-a trimis cererea ('+((e2&&e2.code)||'eroare')+'). Ieși din cont, intră din nou și mai încearcă.')}}}
 const gnote=()=>`${AUTHERR?`<p class="warn" style="margin:12px 0 0">${esc(AUTHERR)}</p>`:''}${AUTHMSG?`<p class="okmsg">${esc(AUTHMSG)}</p>`:''}`;
 function gateView(){const W='max-width:560px';
  if(GATE==='login')return `<div class="card" style="${W}"><h2>Caietul clasei I B</h2><p>Intră cu contul Google sau cu email și parolă. Prima dată ceri acces, iar Teo te aprobă.</p>
@@ -351,8 +356,13 @@ const I=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const IC={acasa:I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),teme:I('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>'),bani:I('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>'),evenimente:I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),clasa:I('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 15c3 0 6 1.5 6 5"/>'),mai:I('<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'),calendar:I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 14h2M14 14h2M8 17h2"/>'),decizii:I('<path d="M4 6h16M4 12h10M4 18h6"/><path d="M17 15l2 2 3-4"/>'),dulci:I('<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>'),liste:I('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),pierdute:I('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'),cadouri:I('<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M12 9v12M3 13h18M12 9C9 9 7 4 10 4s2 5 2 5 0-5 3-5 1 5-3 5"/>'),avizier:I('<path d="M12 3l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z"/>'),import:I('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'),proiecte:I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),documente:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'),sabloane:I('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z"/><path d="M16 14v6M13 17h6"/>'),notite:I('<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>'),scrie:I('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>'),primite:I('<path d="M3 7l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/>'),setari:I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')};
 const MAIN_ALL=[['acasa','Acasă'],['teme','Teme'],['bani','Bani'],['evenimente','Evenimente'],['clasa','Clasa']];let MAIN=MAIN_ALL,PROF=false;
 /* Doamna vede doar ce e util pentru ea: fără bani, sondaje și nimic despre cadouri sau surprize. */
-const HIDE_PROF=x=>!!x&&typeof x==='object'&&(x.fd===true||/cadou|felicit|surpriz/i.test(String(x.titlu||x.q||x.nume||'')));
-function profClean(k,o){if(!PROF||!o)return o;for(const f of ['items','stages','etape'])if(Array.isArray(o[f]))o[f]=o[f].filter(x=>!HIDE_PROF(x));return o}
+const HIDE_PROF=x=>!!x&&typeof x==='object'&&(x.fd===true||/cadou|felicit|surpriz/i.test(String(x.titlu||x.q||x.nume||x.text||'')));
+function profClean(k,o){if(!PROF||!o)return o;for(const f of ['items','stages','etape'])if(Array.isArray(o[f]))o[f]=o[f].filter(x=>!HIDE_PROF(x));
+ /* Bani, sondaje și listele părinților nu ajung deloc la doamna, deci nu apar nici în calendar sau pe prima pagină. */
+ if(['colectari','decizii','liste'].includes(k))o.items=[];if(k==='fonduri'){o.items=[];o.miscari=[]}
+ /* La evenimente, doamna nu vede organizarea dintre părinți: sarcini, voluntari, colectări. */
+ if(k==='evenimente')o.items=(o.items||[]).map(x=>Object.assign({},x,{sarcini:[],voluntari:[],voluntariNec:0,colectare:''}));
+ return o}
 const MORE_ALL=[['proiecte','Proiectele copiilor','all'],['calendar','Orar și calendar','all'],['decizii','Sondaje și decizii','all'],['dulci','Luni dulci','all'],['avizier','Avizier','all'],['documente','Documente','all'],['pierdute','Pierdute și găsite','all'],['scrie','Mesaj către școală','all'],['setari','Setări','all'],['notite','Notițele mele','eu'],['liste','Liste de bifat','eu'],['cadouri','Cadouri pentru doamne','eu'],['sabloane','Șabloane și documentele mele','eu'],['primite','Mesaje de la părinți','eu']];
 let MORE=MORE_ALL;const moreUpd=()=>{MAIN=MAIN_ALL.filter(([k])=>!(PROF&&k==='bani'));MORE=MORE_ALL.filter(([k,,g])=>!(g==='eu'&&ro)&&!((k==='scrie'||k==='primite')&&PLAT!=='fb')&&!(PROF&&(k==='decizii'||k==='scrie')))};
 let V={det:null,sub:'col',tday:null,fond:'all'};

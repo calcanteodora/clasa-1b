@@ -190,6 +190,8 @@ let S={};KEYS.forEach(k=>S[k]=DEF[k]());
 /* ---------- nume, link-uri, ordine ---------- */
 /* Părinții văd doar prenumele celorlalți copii (GDPR: cât mai puține date). Numele complete le văd doar Teo și doamna. */
 const SHORT=c=>ro&&!PROF&&c.id!==MYKID;
+/* În aplicația publicată, părintele e legat de copilul lui și nu îl poate schimba. */
+const LOCK=()=>PLAT==='fb'&&ro&&!PROF;
 const nm=c=>c?(SHORT(c)?c.nume:[c.nume,c.familie].filter(Boolean).join(' ')):'';
 const pnm=c=>c?(SHORT(c)?c.nume:(c.parinte||nm(c))):'';
 /* Fișierele încărcate în aplicație. În varianta GitHub stau în folderul fise/ de lângă aplicație. */
@@ -496,7 +498,7 @@ function todoCard(){const t=today(),out=[];
  return out.length?`<div class="card"><h3>De făcut</h3>${out.map(o=>`<a class="row link" href="${o.h}" ${o.x||''}><b>${esc(o.t)}</b><span class="r small">${esc(o.s)}</span></a>`).join('')}</div>`:''}
 /* ---------- „Pentru copilul meu” ---------- */
 let MYKID=(()=>{try{return localStorage.getItem('clasa-copil')||''}catch(e){return ''}})();
-function setMy(v){MYKID=v;try{localStorage.setItem('clasa-copil',v)}catch(e){}render()}
+function setMy(v){if(LOCK())return;MYKID=v;try{localStorage.setItem('clasa-copil',v)}catch(e){}render()}
 function mine(c){const t=today(),out=[];
  S.colectari.items.filter(k=>k.status!=='incheiat'&&k.mod!=='liber'&&target(k.tinta).some(x=>x.id===c.id)).forEach(k=>{const x=k.copii[c.id]||{};if(x.nu)return;const d=due(k,c);
   out.push(x.ok?{ok:1,t:k.titlu,s:'plătit'+(x.p?', '+lei(x.p):'')}:{t:k.titlu,s:(d?lei(d):k.mod==='var'?'alegi varianta':k.mod==='cant'?'spui câte bucăți':'suma se anunță')+(k.termen?', '+cand(k.termen):''),id:k.id})});
@@ -504,7 +506,7 @@ function mine(c){const t=today(),out=[];
  const md=mondays().find(d=>d>=t&&(S.rotatie.slots[d]||[]).includes(c.id));if(md)out.push({t:S.rotatie.titlu,s:fmtS(md)+', '+cand(md)});
  return out}
 function myCard(){const ks=kids();if(!ks.length||PROF)return '';
- if(!MYKID||!kid(MYKID))return `<div class="card mine"><h3>Al cui părinte ești?</h3><p class="mute">Alege copilul și vezi aici doar ce te privește: ce ai de plătit, ce ai de predat și când ai Luni dulci.</p><select id="mykid" aria-label="Copilul tău"><option value="">Alege copilul</option>${ks.map(c=>`<option value="${c.id}">${esc(nm(c))}</option>`).join('')}</select></div>`;
+ if(!MYKID||!kid(MYKID))return LOCK()?'':`<div class="card mine"><h3>Al cui părinte ești?</h3><p class="mute">Alege copilul și vezi aici doar ce te privește: ce ai de plătit, ce ai de predat și când ai Luni dulci.</p><select id="mykid" aria-label="Copilul tău"><option value="">Alege copilul</option>${ks.map(c=>`<option value="${c.id}">${esc(nm(c))}</option>`).join('')}</select></div>`;
  const c=kid(MYKID),it=mine(c),todo=it.filter(i=>!i.ok),done=it.filter(i=>i.ok),s=S.setari;
  return `<div class="card mine"><div class="between"><h3>Pentru ${esc(c.nume)}</h3>${ro&&PLAT==='fb'?'':'<button class="ghost sm pub" data-a="my-change">Alt copil</button>'}</div>
  ${todo.map(i=>`<div class="row"><span>${i.id?`<a href="#bani" data-a="col-open" data-id="${i.id}" style="color:inherit;font-weight:800">${esc(i.t)}</a>`:`<b>${esc(i.t)}</b>`}</span><span class="r small">${esc(i.s)}</span></div>`).join('')||'<p class="empty">Nimic de plătit sau de predat acum.</p>'}
@@ -520,9 +522,9 @@ function occasions(n){const t=today(),y=+t.slice(0,4),out=[];const push=(md,txt)
 /* TEME */
 V_.teme=()=>{const t=today();let sel=V.tday||t;const days=[];let d=t;for(let i=0;days.length<8&&i<20;i++){if(dow(d)<=5)days.push(d);d=add(d,-1)}
  if(!days.includes(sel))days.unshift(sel);const it=S.teme.items.filter(x=>x.data===sel);const sub=subjects(sel);
- const up=S.teme.items.filter(x=>x.tema&&x.termen&&x.termen>=t).sort((a,b)=>a.termen.localeCompare(b.termen)),pick=V.abc||MYKID;
+ const up=S.teme.items.filter(x=>x.tema&&x.termen&&x.termen>=t).sort((a,b)=>a.termen.localeCompare(b.termen)),pick=LOCK()?MYKID:(V.abc||MYKID);
  const ask=`<div class="card mine"><h3>A lipsit copilul?</h3><p class="mute">Doamna roagă ca, atunci când un copil lipsește, să afle de la colegi ce s-a lucrat. Alege copilul și zilele, apoi trimite mesajul gata scris pe grupul părinților.</p>
- <label class="f" for="ab_c">Copilul</label><select id="ab_c"><option value="">Alege copilul</option>${kids().map(k=>`<option value="${k.id}" ${k.id===pick?'selected':''}>${esc(nm(k))}</option>`).join('')}</select>
+ ${LOCK()?`<p>Copilul: <b>${esc((kid(MYKID)||{}).nume||'')}</b></p>`:`<label class="f" for="ab_c">Copilul</label><select id="ab_c"><option value="">Alege copilul</option>${kids().map(k=>`<option value="${k.id}" ${k.id===pick?'selected':''}>${esc(nm(k))}</option>`).join('')}</select>`}
  <div class="f2"><div><label class="f" for="ab1">A lipsit de la</label><input type="date" id="ab1" value="${V.ab1||t}"></div><div><label class="f" for="ab2">până la</label><input type="date" id="ab2" value="${V.ab2||t}"></div></div>
  <div class="btns"><button class="say pub" data-a="abs-ask">Cere tema pe grup</button></div></div>`;
  const row=x=>`<div class="row" style="display:block"><div class="between"><b>${esc(x.materie)}</b><span class="pill">pentru ${esc(fmtS(x.termen))}</span></div><div>${esc(x.tema)}</div>${x.deAdus?`<div><span class="mute">De adus:</span> ${esc(x.deAdus)}</div>`:''}</div>`;
@@ -726,7 +728,7 @@ V_.mai=()=>{const g=L=>L.map(([k,l])=>`<a href="#${k}"><span style="display:flex
 
 /* SETĂRI */
 V_.setari=()=>{const s=S.setari;const cont=PLAT==='fb'?`<div class="card"><h3>Contul tău</h3><p class="small">${esc(USER&&USER.email||'')}${ro?' · doar citire':' · poți modifica'}</p><div class="btns"><button class="pub" data-a="logout">Ieși din cont</button></div></div>`:'';
- const my=`<div class="card"><h3>Copilul tău</h3><p class="mute small">După el vezi pe prima pagină ce ai de plătit și de predat.</p><select id="mykid" aria-label="Copilul tău"><option value="">Alege copilul</option>${kids().map(c=>`<option value="${c.id}" ${MYKID===c.id?'selected':''}>${esc(nm(c))}</option>`).join('')}</select></div>`;
+ const my=LOCK()?(kid(MYKID)?`<div class="card"><h3>Copilul tău</h3><p><b>${esc(nm(kid(MYKID)))}</b></p></div>`:''):`<div class="card"><h3>Copilul tău</h3><p class="mute small">După el vezi pe prima pagină ce ai de plătit și de predat.</p><select id="mykid" aria-label="Copilul tău"><option value="">Alege copilul</option>${kids().map(c=>`<option value="${c.id}" ${MYKID===c.id?'selected':''}>${esc(nm(c))}</option>`).join('')}</select></div>`;
  if(ro)return `<h2>Setări</h2>`+(PROF?'':my)+cont;
  return `<h2>Setări și copie</h2>`+cont+cereriCard()+accesCard()+my+`<div class="card"><div class="btns" style="margin:0"><button class="pri" data-a="set-edit">Modifică setările</button></div><div class="f2" style="margin-top:10px">${[['Clasa',s.clasa],['Numele clasei',s.porecla],['Școala',s.scoala],['Doamna învățătoare',s.invatatoare],['Semnătura pe mesaje',s.semnatura],['An școlar',s.anScolar],['Ultima zi de școală',s.sfarsitAn?fmt(s.sfarsitAn):''],['Copii în clasă',s.nrCopii],['Dintre care fete',s.nrFete]].map(([l,v])=>`<div class="row"><span class="mute">${l}</span><span class="r"><b>${esc(v||'—')}</b></span></div>`).join('')}</div></div>
  <div class="card"><h3>Copie de siguranță</h3><p class="mute">Tot caietul, ca text. Păstreaz-o, de exemplu pe mail.</p><div class="btns">${PLAT==='fb'||DL?'<button class="pri" data-a="bdl">Descarcă copia (fișier)</button>':''}<button data-a="backup">Copiază copia</button></div><label class="f" for="imp">Readu o copie (înlocuiește tot)</label><label class="btn up" style="display:inline-flex"><input type="file" id="impf" accept=".json,application/json,text/plain" hidden>Alege fișierul cu copia</label><textarea id="imp" placeholder="sau lipește aici textul copiei"></textarea><div class="btns"><button class="del" data-a="import">Încarcă copia</button></div></div>`};
@@ -878,7 +880,7 @@ const A={
  'm-maine':()=>compose('Pentru mâine',msgMaine),'m-sapt':()=>compose('Ce urmează',msgSapt),'m-zi':d=>compose('Ce s-a lucrat',()=>msgZi(d.d)),
  'm-absent':()=>{const a=$('#ab1').value,b=$('#ab2').value;if(!a||!b)return;const x=a<=b?a:b,y=a<=b?b:a,L=(V.abs||[]).map(kid).filter(Boolean);
   compose(ro?'Ce s-a lucrat':L.length?'Pentru '+L.map(c=>c.nume).join(', '):'Pentru cine a lipsit',()=>msgAbsent(x,y),ro?{}:{people:()=>L.map(c=>({c,text:`Bună ziua! ${c.nume} a lipsit, așa că vă trimit ce s-a lucrat.\n\n`+msgAbsent(x,y)+sig()}))})},
- 'abs-ask':()=>{const id=($('#ab_c')||{}).value||MYKID,c=kid(id);if(!c){toast('Alege copilul.');return}V.abc=id;let a=($('#ab1')||{}).value||today(),b=($('#ab2')||{}).value||a;if(b<a)[a,b]=[b,a];const z=a===b?(a===today()?'azi':'pe '+fmt(a)):`între ${fmt(a)} și ${fmt(b)}`;compose('Cerem tema pe grup',()=>`Bună ziua! ${c.nume} a lipsit ${z}. Ne poate trimite cineva o poză cu ce s-a lucrat la clasă și ce temă au? Mulțumim mult!`)},
+ 'abs-ask':()=>{const id=LOCK()?MYKID:(($('#ab_c')||{}).value||MYKID),c=kid(id);if(!c){toast('Alege copilul.');return}V.abc=id;let a=($('#ab1')||{}).value||today(),b=($('#ab2')||{}).value||a;if(b<a)[a,b]=[b,a];const z=a===b?(a===today()?'azi':'pe '+fmt(a)):`între ${fmt(a)} și ${fmt(b)}`;compose('Cerem tema pe grup',()=>`Bună ziua! ${c.nume} a lipsit ${z}. Ne poate trimite cineva o poză cu ce s-a lucrat la clasă și ce temă au? Mulțumim mult!`)},
  'abs-t':d=>{const A2=V.abs=V.abs||[],i=A2.indexOf(d.c);if(i>=0)A2.splice(i,1);else A2.push(d.c);render()},
  'teme-add':d=>temaForm(null,{d:d.d,m:d.m}),'teme-edit':d=>temaForm(find(S.teme.items,d.id)),
  'col-new':()=>colForm(),'col-edit':d=>colForm(find(S.colectari.items,d.id)),

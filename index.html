@@ -125,7 +125,7 @@ section.card{scroll-margin-top:12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 14px;border-radius:99px;background:var(--field)}
 .seg button{border:0;background:transparent;border-radius:99px;min-height:40px;font-weight:800;color:inherit;box-shadow:none}.seg button.on{background:var(--btn);color:#fff}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.acts .ordt{grid-column:1/-1;justify-self:end;min-height:36px;font-size:14px;padding:0 14px}.acts .ordt.on{background:var(--btn);color:#fff}
-.acts button{min-width:0;white-space:normal;line-height:1.2}
+.acts button{min-width:0;white-space:normal;line-height:1.2}.acts .wide{grid-column:1/-1}
 .mypay{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--field)}.mypay.ok{color:var(--grn,inherit)}
 details.proj>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px}details.proj>summary::-webkit-details-marker{display:none}
 details.proj .chev{flex:none;width:12px;height:12px;border-right:3px solid var(--blue);border-bottom:3px solid var(--blue);transform:rotate(45deg);margin:0 6px 6px 0;transition:transform .2s}
@@ -460,6 +460,11 @@ function msgCol(k,kind,names){const st=colStats(k),ks=target(k.tinta);
  if(kind==='status')return `*${k.titlu}*: ${statName(k.status).toLowerCase()}.${k.nota?'\n'+k.nota:''}${sig()}`;
  if(kind==='multumire')return `Mulțumesc tuturor pentru *${k.titlu}*! Am strâns ${lei(st.strans)}.${k.mod!=='liber'?' Au contribuit '+st.platit+' familii.':''}${sig()}`;
  return ''}
+/* Toate plățile încă deschise, adunate pe copil: un singur mesaj pentru fiecare familie. */
+const openCol=k=>k.status!=='incheiat'&&k.mod!=='liber';
+function unpaidAll(){const m=new Map();S.colectari.items.filter(openCol).forEach(k=>target(k.tinta).forEach(c=>{const x=k.copii[c.id]||{};if(x.nu||x.ok)return;if(!m.has(c.id))m.set(c.id,{c,it:[]});m.get(c.id).it.push({k,d:picked(k,x)?due(k,c):0,alege:!picked(k,x)})}));return [...m.values()].sort((a,b)=>pnm(a.c).localeCompare(pnm(b.c),'ro'))}
+function msgPrivAll(c,it){const tot=it.reduce((s,i)=>s+(i.d||0),0);return `Bună ziua! Vă reamintesc cu drag ce mai este de plătit pentru ${c.nume}:\n${it.map(i=>`• ${i.k.titlu}: ${i.alege?(i.k.mod==='var'?'alegeți varianta ('+vars(i.k).map(v=>v.n+' = '+lei(v.p)).join(', ')+')':'spuneți câte bucăți'+(i.k.pret?' ('+lei(i.k.pret)+' bucata)':'')):i.d?lei(i.d):'suma se anunță'}${i.k.termen&&i.k.termen>=today()?', până pe '+fmt(i.k.termen):''}`).join('\n')}${it.length>1&&tot?`\n*Total: ${lei(tot)}*`:''}${payInfo()}\nMulțumesc!${sig()}`}
+function msgGroupAll(){const ks=S.colectari.items.filter(k=>openCol(k)&&target(k.tinta).some(c=>{const x=k.copii[c.id]||{};return !x.nu&&!x.ok}));return `Bună ziua! O reamintire scurtă pentru plățile în curs:\n${ks.map(k=>`• ${k.titlu}${k.pret&&k.mod==='fix'?': '+lei(k.pret):''}${k.termen&&k.termen>=today()?', până pe '+fmt(k.termen):''}`).join('\n')}\nCine n-a apucat încă, vă rog să trimiteți plata.${payInfo()}\nMulțumesc!${sig()}`}
 function msgPriv(k,c){return `Bună ziua! Vă reamintesc cu drag de *${k.titlu}*: ${due(k,c)?lei(due(k,c))+' pentru ':'pentru '}${c.nume}${k.termen?', până pe '+fmt(k.termen):''}.${payInfo()}\nMulțumesc!${sig()}`}
 function msgFond(id,from){const f=S.fonduri.items.find(x=>x.id===id),mv=S.fonduri.miscari.filter(m=>m.fond===id&&m.data>=from).sort((a,b)=>a.data.localeCompare(b.data));
  const inn=mv.filter(m=>m.tip==='in').reduce((s,m)=>s+(+m.suma||0),0),out=mv.filter(m=>m.tip==='out').reduce((s,m)=>s+(+m.suma||0),0);
@@ -511,12 +516,12 @@ V_.acasa=()=>{if(loaded&&!S.copii.items.length&&mode==='db')return onboarding();
 const SAR_HOME=[['','Doar în eveniment'],['eu','Pe prima pagină: la mine'],['toti','Pe prima pagină: la toți']];
 function todoCard(){const t=today(),out=[];
  S.evenimente.items.filter(e=>!e.data||e.data>=t).forEach(e=>(e.sarcini||[]).forEach(s=>{if((s.acasa==='eu'||s.acasa==='toti')&&!s.gata)out.push({d:e.data||'9999',t:s.text,s:e.titlu+(e.data?', '+cand(e.data):''),x:`data-a="ev-open" data-id="${e.id}"`,h:'#evenimente'})}));
- S.colectari.items.filter(k=>k.status==='strangem'&&k.mod!=='liber').forEach(k=>{const s=colStats(k);if(s.n&&s.platit<s.n)out.push({t:k.titlu,s:(s.n-s.platit)+' n-au plătit',x:`data-a="col-open" data-id="${k.id}"`,h:'#bani'})});
+ S.colectari.items.filter(openCol).forEach(k=>{const s=colStats(k);if(s.n&&s.platit<s.n)out.push({t:k.titlu,s:(s.n-s.platit)+' n-au plătit',x:`data-a="col-open" data-id="${k.id}"`,h:'#bani'})});
  S.liste.items.filter(l=>!l.termen||l.termen>=t).forEach(l=>{const ks=target(l.tinta),d=ks.filter(c=>l.bifat[c.id]).length;if(d<ks.length)out.push({t:l.titlu,s:d+' din '+ks.length+(l.termen?', '+cand(l.termen):''),h:'#liste'})});
  const md=mondays().find(d=>d>=t);if(md&&!(S.rotatie.slots[md]||[]).length)out.push({t:S.rotatie.titlu+', '+fmtS(md),s:'nu s-a înscris nimeni',h:'#dulci'});
  const nm2=MESAJE.filter(m=>!m.gata).length;if(nm2)out.push({t:'Mesaje de la părinți',s:nm2===1?'unul nou':nm2+' noi',h:'#primite'});
  const nn=S.eu.notite.filter(n=>!n.gata).length;if(nn)out.push({t:'Notițe de rezolvat',s:String(nn),h:'#notite'});
- return out.length?`<div class="card"><h3>De făcut</h3>${out.map(o=>`<a class="row link" href="${o.h}" ${o.x||''}><b>${esc(o.t)}</b><span class="r small">${esc(o.s)}</span></a>`).join('')}</div>`:''}
+ const ua=unpaidAll();return out.length||ua.length?`<div class="card"><div class="between"><h3>De făcut</h3>${ua.length?`<button class="say sm" data-a="m-pay-all">Reamintire plăți (${ua.length})</button>`:''}</div>${out.map(o=>`<a class="row link" href="${o.h}" ${o.x||''}><b>${esc(o.t)}</b><span class="r small">${esc(o.s)}</span></a>`).join('')}</div>`:''}
 /* ---------- „Pentru copilul meu” ---------- */
 let MYKID=(()=>{try{return localStorage.getItem('clasa-copil')||''}catch(e){return ''}})();
 function setMy(v){if(LOCK())return;MYKID=v;try{localStorage.setItem('clasa-copil',v)}catch(e){}render()}
@@ -567,7 +572,7 @@ function temaForm(x,pre={}){const subs=[...new Set(Object.values(S.orar.zile).fl
 V_.bani=()=>{if(V.det)return colDetail(V.det);const sub=V.sub;
  let h=`<h2>Bani</h2><div class="seg" role="tablist" aria-label="Bani"><button role="tab" aria-selected="${sub==='col'}" class="${sub==='col'?'on':''}" data-a="bsub" data-v="col">Colectări</button><button role="tab" aria-selected="${sub==='fond'}" class="${sub==='fond'?'on':''}" data-a="bsub" data-v="fond">Fonduri</button></div>`;
  if(sub==='col'){const open=S.colectari.items.filter(k=>k.status!=='incheiat'),done=S.colectari.items.filter(k=>k.status==='incheiat');
-  if(!ro)h+=`<div class="acts"><button class="pri" data-a="col-new">Colectare nouă</button><button class="say" data-a="m-pay">Datele de plată</button>${open.length>1?`<button class="ghost ordt ${V.ord?'on':''}" data-a="col-ord" aria-pressed="${!!V.ord}">${V.ord?'Gata':'Ordine'}</button>`:''}</div>`;
+  if(!ro)h+=`<div class="acts"><button class="pri" data-a="col-new">Colectare nouă</button><button class="say" data-a="m-pay">Datele de plată</button>${unpaidAll().length?`<button class="say wide" data-a="m-pay-all">Reamintire plăți, toate colectările (${unpaidAll().length})</button>`:''}${open.length>1?`<button class="ghost ordt ${V.ord?'on':''}" data-a="col-ord" aria-pressed="${!!V.ord}">${V.ord?'Gata':'Ordine'}</button>`:''}</div>`;
   h+=`<div class="grid two">${open.map(colCard).join('')||'<p class="empty">Nicio colectare deschisă.</p>'}</div>`;
   if(done.length)h+=`<details class="card"><summary style="font-weight:800;cursor:pointer;min-height:40px;display:flex;align-items:center">Încheiate (${done.length})</summary>${done.map(colCard).join('')}</details>`;return h}
  const fid=V.fond;const mv=S.fonduri.miscari.filter(m=>fid==='all'||m.fond===fid).sort((a,b)=>b.data.localeCompare(a.data));
@@ -962,6 +967,7 @@ const A={
   if(PLAT==='cl'){if(!DL)return;try{await DL.save({filename:fn,data:t});toast('Copia e salvată')}catch(e){if(!e||e.code!=='declined')toast(e&&e.code==='host_unavailable'?'Deschide aplicația în browser ca să descarci.':'Nu am putut salva copia.')}return}
   const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Copia e descărcată')},
  'col-ord':()=>{V.ord=!V.ord;render()},
+ 'm-pay-all':()=>compose('Reamintire plăți, toate colectările',()=>msgGroupAll(),{people:()=>unpaidAll().map(u=>({c:u.c,text:msgPrivAll(u.c,u.it)}))}),
  backup:(d,b)=>{const t=JSON.stringify(S);copyText(t,b);const ta=$('#imp');if(ta&&!ta.value){ta.value=t;ta.select()}},
  import:()=>{const ta=$('#imp');let n;try{n=JSON.parse(ta.value)}catch(e){toast('Textul nu e o copie validă');return}if(!n||!n.copii){toast('Textul nu e o copie validă');return}withUndo('Am încărcat copia.',KEYS,()=>{KEYS.forEach(k=>{if(n[k])S[k]=Object.assign(DEF[k](),n[k])})});MIGR=false},
  'imp-run':()=>impRun(),'imp-apply':()=>impApply(),'imp-clear':()=>{IMP.res=null;render()},

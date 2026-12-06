@@ -516,12 +516,11 @@ V_.acasa=()=>{if(loaded&&!S.copii.items.length&&mode==='db')return onboarding();
 const SAR_HOME=[['','Doar în eveniment'],['eu','Pe prima pagină: la mine'],['toti','Pe prima pagină: la toți']];
 function todoCard(){const t=today(),out=[];
  S.evenimente.items.filter(e=>!e.data||e.data>=t).forEach(e=>(e.sarcini||[]).forEach(s=>{if((s.acasa==='eu'||s.acasa==='toti')&&!s.gata)out.push({d:e.data||'9999',t:s.text,s:e.titlu+(e.data?', '+cand(e.data):''),x:`data-a="ev-open" data-id="${e.id}"`,h:'#evenimente'})}));
- S.colectari.items.filter(openCol).forEach(k=>{const s=colStats(k);if(s.n&&s.platit<s.n)out.push({t:k.titlu,s:(s.n-s.platit)+' n-au plătit',x:`data-a="col-open" data-id="${k.id}"`,h:'#bani'})});
  S.liste.items.filter(l=>!l.termen||l.termen>=t).forEach(l=>{const ks=target(l.tinta),d=ks.filter(c=>l.bifat[c.id]).length;if(d<ks.length)out.push({t:l.titlu,s:d+' din '+ks.length+(l.termen?', '+cand(l.termen):''),h:'#liste'})});
  const md=mondays().find(d=>d>=t);if(md&&!(S.rotatie.slots[md]||[]).length)out.push({t:S.rotatie.titlu+', '+fmtS(md),s:'nu s-a înscris nimeni',h:'#dulci'});
  const nm2=MESAJE.filter(m=>!m.gata).length;if(nm2)out.push({t:'Mesaje de la părinți',s:nm2===1?'unul nou':nm2+' noi',h:'#primite'});
  const nn=S.eu.notite.filter(n=>!n.gata).length;if(nn)out.push({t:'Notițe de rezolvat',s:String(nn),h:'#notite'});
- const ua=unpaidAll();return out.length||ua.length?`<div class="card"><div class="between"><h3>De făcut</h3>${ua.length?`<button class="say sm" data-a="m-pay-all">Reamintire plăți (${ua.length})</button>`:''}</div>${out.map(o=>`<a class="row link" href="${o.h}" ${o.x||''}><b>${esc(o.t)}</b><span class="r small">${esc(o.s)}</span></a>`).join('')}</div>`:''}
+ return out.length?`<div class="card"><h3>De făcut</h3>${out.map(o=>`<a class="row link" href="${o.h}" ${o.x||''}><b>${esc(o.t)}</b><span class="r small">${esc(o.s)}</span></a>`).join('')}</div>`:''}
 /* ---------- „Pentru copilul meu” ---------- */
 let MYKID=(()=>{try{return localStorage.getItem('clasa-copil')||''}catch(e){return ''}})();
 function setMy(v){if(LOCK())return;MYKID=v;try{localStorage.setItem('clasa-copil',v)}catch(e){}render()}
@@ -701,7 +700,7 @@ function decCard(d){const r=decRes(d),vv=allVotes(d),miss=kids().filter(c=>vv[c.
  ${d.opt.map((o,i)=>`<div class="between small" style="margin-top:6px"><span>${i+1}. ${esc(o)}</span><b>${r.c[i]}</b></div><div class="bar2"><i style="width:${r.n?Math.min(100,Math.round(r.c[i]/r.n*100)):0}%"></i></div>`).join('')}
  ${d.nota?`<p class="small">${esc(d.nota)}</p>`:''}${me}
  ${ro?'':`<details style="margin-top:8px" ${V.od===d.id?'open':''}><summary style="cursor:pointer;font-weight:700">Voturi pe copii${miss.length&&!d.inchisa?' · lipsesc '+miss.length:''}</summary>${kids().map(c=>`<div class="kid"><span class="n">${esc(nm(c))}${app[c.id]!=null?' <span class="pill">în aplicație</span>':''}</span><span class="r">${d.opt.map((o,i)=>`<button class="sm ${vv[c.id]===i?'pri':''}" data-a="vote" data-id="${d.id}" data-c="${c.id}" data-i="${i}">${i+1}</button>`).join('')}</span></div>`).join('')}</details>
- <div class="btns"><button class="say sm" data-a="m-dec" data-id="${d.id}" data-k="vot">Sondaj pe grup</button>${!d.inchisa&&miss.length&&Object.keys(vv).length?`<button class="say sm" data-a="m-dec" data-id="${d.id}" data-k="lipsa">Cine n-a votat</button>`:''}<button class="say sm" data-a="m-dec" data-id="${d.id}" data-k="rez">Rezultat</button><button class="sm" data-a="dec-close" data-id="${d.id}">${d.inchisa?'Redeschide':'Închide'}</button><button class="sm" data-a="dec-edit" data-id="${d.id}">Modifică</button>${delBtn('decizii',d.id)}</div>`}</div>`}
+ <div class="btns"><button class="say sm" data-a="dec-wa" data-id="${d.id}">Sondaj pe WhatsApp</button><button class="say sm" data-a="m-dec" data-id="${d.id}" data-k="vot">Mesaj cu link</button>${!d.inchisa&&miss.length&&Object.keys(vv).length?`<button class="say sm" data-a="m-dec" data-id="${d.id}" data-k="lipsa">Cine n-a votat</button>`:''}<button class="say sm" data-a="m-dec" data-id="${d.id}" data-k="rez">Rezultat</button><button class="sm" data-a="dec-close" data-id="${d.id}">${d.inchisa?'Redeschide':'Închide'}</button><button class="sm" data-a="dec-edit" data-id="${d.id}">Modifică</button>${delBtn('decizii',d.id)}</div>`}</div>`}
 
 /* LUNI DULCI */
 V_.dulci=()=>{const r=S.rotatie,ms=mondays(),t=today(),cnt={};Object.values(r.slots).flat().forEach(id=>cnt[id]=(cnt[id]||0)+1);
@@ -967,6 +966,13 @@ const A={
   if(PLAT==='cl'){if(!DL)return;try{await DL.save({filename:fn,data:t});toast('Copia e salvată')}catch(e){if(!e||e.code!=='declined')toast(e&&e.code==='host_unavailable'?'Deschide aplicația în browser ca să descarci.':'Nu am putut salva copia.')}return}
   const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Copia e descărcată')},
  'col-ord':()=>{V.ord=!V.ord;render()},
+ 'copy-t':(d,b)=>copyText(d.t,b),
+ 'dec-wa':d=>{const x=find(S.decizii.items,d.id);if(!x)return;const row=(lbl,t)=>`<div class="row"><span style="flex:1"><span class="mute small">${esc(lbl)}</span><br><b>${esc(t)}</b></span><button class="sm" data-a="copy-t" data-t="${esc(t)}">Copiază</button></div>`;
+  $('#panel').innerHTML=`<div class="between"><h2 style="margin:0">Sondaj pe WhatsApp</h2><button class="sm" data-a="shut">Închide</button></div>
+  <ol class="small" style="padding-left:20px"><li>Deschide grupul pe WhatsApp, apasă agrafa (sau +) și alege <b>Sondaj</b>.</li><li>Copiază de aici întrebarea și fiecare variantă și lipește-le pe rând.</li><li>Oprește „Permite mai multe răspunsuri”, apoi trimite.</li></ol>
+  ${row('Întrebarea',x.q)}${x.opt.map((o,i)=>row('Varianta '+(i+1),o)).join('')}
+  <div class="btns"><a class="btn say" href="https://wa.me/" target="_blank" rel="noopener">Deschide WhatsApp</a></div>
+  <p class="small mute">După vot: în WhatsApp apasă „Vezi voturile” pe sondaj. Aici, la „Voturi pe copii”, bifezi varianta fiecărei familii. Rezultatul se calculează singur și apare și cine n-a votat.</p>`;openSheet()},
  'm-pay-all':()=>compose('Reamintire plăți, toate colectările',()=>msgGroupAll(),{people:()=>unpaidAll().map(u=>({c:u.c,text:msgPrivAll(u.c,u.it)}))}),
  backup:(d,b)=>{const t=JSON.stringify(S);copyText(t,b);const ta=$('#imp');if(ta&&!ta.value){ta.value=t;ta.select()}},
  import:()=>{const ta=$('#imp');let n;try{n=JSON.parse(ta.value)}catch(e){toast('Textul nu e o copie validă');return}if(!n||!n.copii){toast('Textul nu e o copie validă');return}withUndo('Am încărcat copia.',KEYS,()=>{KEYS.forEach(k=>{if(n[k])S[k]=Object.assign(DEF[k](),n[k])})});MIGR=false},

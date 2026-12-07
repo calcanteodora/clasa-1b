@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clasa I B – Steluțele de mare</title>
+<title>Caietul clasei – Clasa I B</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2350d0">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -25,7 +25,7 @@ h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.08;margin:0;text-
 h2{font-size:26px;margin:4px 0 14px}h3{font-size:19px;margin:0 0 6px}
 .bar{background:var(--cover);color:#fff;padding:12px max(4vw,14px);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
 .label{background:#fff;color:#14213d;border-radius:10px;padding:4px 12px 2px;transform:rotate(-1deg);box-shadow:0 4px 0 rgba(0,0,0,.18);background-image:repeating-linear-gradient(transparent 0 15px,#dfe7fa 15px 16px);background-position:0 30px;max-width:80%}
-.label b{font-family:"Baloo 2",sans-serif;font-size:22px;display:block;line-height:1.1}.label small{font-size:14px;font-weight:700;color:#2350d0;display:block;white-space:nowrap}
+.label b{font-family:"Baloo 2",sans-serif;font-size:22px;display:block;line-height:1.1;white-space:nowrap}.label small{font-size:14px;font-weight:700;color:#2350d0;display:block;white-space:nowrap}
 .label{display:flex;align-items:center;gap:10px}.label .star{width:38px;height:38px;flex:none;transform:rotate(-8deg);filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
 .st{margin-left:auto;font-size:13px;background:rgba(255,255,255,.16);padding:5px 11px;border-radius:99px;white-space:nowrap}
 #shell{display:block}
@@ -39,6 +39,8 @@ main{padding:16px max(4vw,14px) 100px;max-width:1180px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
 .card.hero{background:var(--cover);color:#fff;border:0;background-image:repeating-linear-gradient(transparent 0 31px,rgba(255,255,255,.08) 31px 32px)}
 .card.hero .mute{color:#d7e1ff}.card.hero .pill{background:rgba(255,255,255,.18);color:#fff}
+.brand{display:flex;gap:14px;align-items:center;margin-bottom:12px}.brand h2{margin:0}.brand .bcls{margin:2px 0 0;color:var(--mute);font-size:15px;line-height:1.35;white-space:nowrap}
+.copy{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute);opacity:.8}
 .mute{color:var(--mute);font-size:14px}.small{font-size:14px}
 .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.row:last-child{border-bottom:0}
 .row .r{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -308,9 +310,10 @@ async function askAccess(){const prof=!!($('#g_prof')&&$('#g_prof').checked),num
  /* Dacă cererea e respinsă, de obicei e o sesiune veche (de dinainte de confirmarea adresei): o reîmprospătăm și mai încercăm o dată. */
  try{await FS.doc('cereri/'+USER.uid).set(doc);AUTHERR=''}
  catch(e){try{await AUTH.currentUser.getIdToken(true);await FS.doc('cereri/'+USER.uid).set(doc);AUTHERR='';return}catch(e2){gErr('Nu s-a trimis cererea ('+((e2&&e2.code)||'eroare')+'). Ieși din cont, intră din nou și mai încearcă.')}}}
+const COPY='<p class="copy">© 2026 Teodora-Ana Calcan. Toate drepturile rezervate.</p>';
 const gnote=()=>`${AUTHERR?`<p class="warn" style="margin:12px 0 0">${esc(AUTHERR)}</p>`:''}${AUTHMSG?`<p class="okmsg">${esc(AUTHMSG)}</p>`:''}`;
 function gateView(){const W='max-width:560px';
- if(GATE==='login')return `<div class="card" style="${W}"><h2>Caietul clasei I B</h2><p>Intră cu contul Google sau cu email și parolă. Prima dată ceri acces, iar Teo te aprobă.</p>
+ if(GATE==='login')return `<div class="card" style="${W}"><div class="brand"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="10" fill="#F5C542"/><path d="M13 25l7 7 15-16" fill="none" stroke="#14213D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h2>Caietul clasei</h2><p class="bcls">${esc(S.setari&&S.setari.clasa?'Clasa '+S.setari.clasa:'Clasa I B').replace(/ /g,'\u00a0')}<br>${S.setari&&S.setari.porecla?esc(S.setari.porecla):'Steluțele de mare'}</p></div></div><p>Intră cu contul Google sau cu email și parolă. Prima dată ceri acces, iar Teo te aprobă.</p>
   <div class="btns"><button class="gbtn" data-a="login"><svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Intră cu Google</span></button></div>
   <p class="mute small" style="margin:16px 0 6px">sau cu email și parolă</p>
   <label class="f" for="g_em">Email</label><input id="g_em" type="email" autocomplete="email" inputmode="email">
@@ -893,9 +896,9 @@ function migrate4(){setTimeout(migrate5,400);if(S.setari.v4||!S.copii.items.leng
  if(!S.documente.items.some(d=>/ROI|Regulament/i.test(d.titlu))){S.documente.items.push({id:uid(),titlu:'Regulamentul de organizare și funcționare (ROF)',cat:'Școala',link:'https://share.google/s09NbmebiaeVWTAdD',nota:''});ch.add('documente')}
  S.setari.v4=true;ch.add('setari');ch.forEach(k=>save(k))}
 function render(){moreUpd();if(loaded&&!GATE&&!ro&&mode==='db'&&!MIGR){MIGR=true;setTimeout(migrate,300)}const t=tab();nav();const s=S.setari;const pre=GATE||!loaded;$('#h1').textContent=pre?'Clasa I B':(s.clasa?'Clasa '+s.clasa:'Caietul clasei');$('#sub').textContent=pre?'Steluțele de mare':(s.porecla||s.scoala||'Caietul clasei');
- document.body.classList.toggle('gate',!!GATE);if(GATE){$('#app').innerHTML=gateView();return}
+ document.body.classList.toggle('gate',!!GATE);if(GATE){$('#app').innerHTML=gateView()+COPY;return}
  if(!loaded){$('#app').innerHTML='<p class="empty">Se încarcă…</p>';return}
- $('#app').innerHTML=(ro?'':'')+(V_[t]||V_.acasa)();
+ $('#app').innerHTML=(V_[t]||V_.acasa)()+COPY;
  const tp=$('#tpick');if(tp)tp.onchange=()=>{V.tday=tp.value;render()};const ff=$('#ffilt');if(ff)ff.onchange=()=>{V.fond=ff.value;render()}}
 
 /* ---------- acțiuni ---------- */

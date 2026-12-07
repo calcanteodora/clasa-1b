@@ -10,6 +10,10 @@ service cloud.firestore {
     function acces() { return get(/databases/$(database)/documents/acces/lista).data; }
     function isAdmin() { return signedIn() && email() in acces().admini; }
     function isMember() { return isAdmin() || (signedIn() && email() in acces().parinti); }
+    function myKid() {
+      let l = /databases/$(database)/documents/legaturi/$(email());
+      return exists(l) ? get(l).data.get('copil', '') : '';
+    }
 
     // Lista de acces. Primul cont care intră în aplicație devine administrator.
     match /acces/lista {
@@ -43,8 +47,9 @@ service cloud.firestore {
       allow create, update: if isMember()
         && request.resource.data.keys().hasOnly(['d', 'c', 'i', 't'])
         && request.resource.data.i is int
-        && id == request.resource.data.d + '_' + request.resource.data.c;
-      allow delete: if isMember();
+        && id == request.resource.data.d + '_' + request.resource.data.c
+        && (isAdmin() || myKid() == request.resource.data.c);
+      allow delete: if isAdmin() || (isMember() && myKid() == resource.data.c);
     }
 
     // Mesajele către școală: orice membru poate trimite; doar administratorii le citesc.

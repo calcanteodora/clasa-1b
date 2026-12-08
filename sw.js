@@ -1,5 +1,5 @@
 // Ține aplicația pornită și fără internet. Datele vin din Firebase, care are propria memorie.
-const CACHE = 'clasa-v35';
+const CACHE = 'clasa-v40';
 const FILES = ['./', './index.html', './manifest.json', './firebase-config.js', './icon-192.png', './icon-512.png'];
 // Bibliotecile Firebase și fonturile au versiune fixă: le păstrăm după prima descărcare.
 const KEEP = u => (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) || u.hostname === 'fonts.gstatic.com' || u.hostname === 'fonts.googleapis.com';

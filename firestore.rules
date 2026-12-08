@@ -1,11 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Contul trebuie să aibă adresa confirmată (Google o confirmă singur; la email și parolă, prin link-ul primit).
+    // Contul trebuie să aibă adresa confirmată: Google o confirmă singur; la email și parolă,
+    // prin link-ul primit pe email sau, dacă emailul nu ajunge (des la Yahoo), cu codul dat de administrator.
     function signedIn() {
       return request.auth != null && request.auth.token.email != null
-        && request.auth.token.email_verified == true;
+        && (request.auth.token.email_verified == true
+            || exists(/databases/$(database)/documents/confirmari/$(request.auth.uid)));
     }
+    function rawEmail() { return request.auth.token.email.lower(); }
     function email() { return request.auth.token.email.lower(); }
     function acces() { return get(/databases/$(database)/documents/acces/lista).data; }
     function isAdmin() { return signedIn() && email() in acces().admini; }
@@ -13,6 +16,22 @@ service cloud.firestore {
     function myKid() {
       let l = /databases/$(database)/documents/legaturi/$(email());
       return exists(l) ? get(l).data.get('copil', '') : '';
+    }
+
+    // Coduri de intrare, făcute de administrator pentru cine nu primește emailul de confirmare.
+    match /coduri/{e} {
+      allow read, write: if isAdmin();
+    }
+    // Confirmarea cu cod: contul o face singur, doar cu codul dat pentru adresa lui.
+    match /confirmari/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email != null
+        && request.resource.data.keys().hasOnly(['email', 'cod', 't'])
+        && request.resource.data.email == rawEmail()
+        && exists(/databases/$(database)/documents/coduri/$(rawEmail()))
+        && request.resource.data.cod == get(/databases/$(database)/documents/coduri/$(rawEmail())).data.cod;
+      allow delete: if isAdmin();
     }
 
     // Lista de acces. Primul cont care intră în aplicație devine administrator.

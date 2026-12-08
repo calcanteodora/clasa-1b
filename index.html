@@ -40,6 +40,7 @@ main{padding:16px max(4vw,14px) 100px;max-width:1180px}
 .card.hero{background:var(--cover);color:#fff;border:0;background-image:repeating-linear-gradient(transparent 0 31px,rgba(255,255,255,.08) 31px 32px)}
 .card.hero .mute{color:#d7e1ff}.card.hero .pill{background:rgba(255,255,255,.18);color:#fff}
 .brand{display:flex;gap:14px;align-items:center;margin-bottom:12px}.brand h2{margin:0}.brand .bcls{margin:2px 0 0;color:var(--mute);font-size:15px;line-height:1.35;white-space:nowrap}
+.vcod{margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#e3e8f2)}.vcod h3{margin:0 0 4px}
 .copy{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute);opacity:.8}
 .mute{color:var(--mute);font-size:14px}.small{font-size:14px}
 .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.row:last-child{border-bottom:0}
@@ -252,7 +253,7 @@ const isPass=u=>!!u&&(u.providerData||[]).some(p=>p&&p.providerId==='password')&
 function setGate(g,msg){GATE=g;loaded=true;st(msg);render()}
 async function enter(u){const run=++RUN;EPOCH++;Object.keys(timers).forEach(k=>clearTimeout(timers[k]));dirty.clear();USER=u;UNS.splice(0).forEach(f=>f());S={};KEYS.forEach(k=>S[k]=DEF[k]());loaded=false;ro=false;document.body.classList.remove('ro');MYREQ=null;CERERI=[];VOT={};MESAJE=[];LEG={};WMSG='';
  if(!u)return setGate('login','Neconectat');
- if(isPass(u)&&!u.emailVerified)return setGate('verify','Confirmă adresa');
+ if(isPass(u)&&!u.emailVerified){let ok=false;try{ok=(await FS.doc('confirmari/'+u.uid).get()).exists}catch(e){}if(run!==RUN)return;if(!ok)return setGate('verify','Confirmă adresa')}
  /* O sesiune păstrată de dinainte de confirmarea adresei e refuzată de baza de date: o reîmprospătăm la fiecare intrare. */
  if(isPass(u)){try{await u.getIdToken(true)}catch(e){}if(run!==RUN)return}
  st('Se încarcă…');const em=(u.email||'').toLowerCase();let acc=null;
@@ -303,6 +304,16 @@ async function pwNew(){const em=gval('g_em'),pw=$('#g_pw')?$('#g_pw').value:'';i
  try{AUTHERR='';const r=await AUTH.createUserWithEmailAndPassword(em,pw);try{await r.user.sendEmailVerification()}catch(e){}}catch(e){gErr(authMsg(e))}}
 async function pwReset(){const em=gval('g_em');if(!em)return gErr('Scrie mai întâi emailul, apoi apasă din nou „Am uitat parola”.');
  try{await AUTH.sendPasswordResetEmail(em);gMsg('Ți-am trimis un email cu link pentru parolă nouă. Uită-te și în Spam.')}catch(e){gErr(authMsg(e))}}
+async function codIntrare(){const u=AUTH.currentUser,c=String(($('#vcod')||{}).value||'').replace(/\D/g,'');if(!u)return;if(c.length!==6)return gErr('Codul are 6 cifre.');
+ try{await FS.doc('confirmari/'+u.uid).set({email:String(u.email||'').toLowerCase(),cod:c,t:new Date().toISOString()});await u.getIdToken(true);AUTHMSG='';AUTHERR='';enter(u)}
+ catch(e){gErr('Codul nu se potrivește cu adresa ta. Verifică-l cu Teo sau cere unul nou.')}}
+async function codNou(e){e=String(e||'').toLowerCase();if(!e)return;const c=String(Math.floor(100000+Math.random()*900000));
+ try{await FS.doc('coduri/'+e).set({cod:c,t:new Date().toISOString()})}catch(x){return toast('Codul nu s-a salvat. Mai încearcă.')}
+ const m=`Bună! Ca să intri în aplicația clasei fără emailul de confirmare: apasă „Cont nou” (sau „Intră”, dacă ți-ai făcut deja cont) cu adresa ${e}, iar pe ecranul „Confirmă adresa de email” scrie codul ${c} și apasă „Intră cu codul”.`;
+ $('#panel').innerHTML=`<div class="between"><h2 style="margin:0">Cod de intrare</h2><button class="sm" data-a="shut">Închide</button></div>
+ <p class="small">Pentru <b>${esc(e)}</b>. Codul merge doar cu adresa aceasta, deci îl poți trimite liniștită pe WhatsApp, în privat.</p>
+ <div class="big" style="letter-spacing:6px;margin:8px 0">${c}</div>
+ <div class="row"><span style="flex:1" class="small">${esc(m)}</span><button class="sm" data-a="copy-t" data-t="${esc(m)}">Copiază mesajul</button></div>`;openSheet()}
 async function verified(){try{await AUTH.currentUser.reload();const u=AUTH.currentUser;if(u&&u.emailVerified){await u.getIdToken(true);AUTHMSG='';AUTHERR='';enter(u)}else gErr('Încă nu văd adresa confirmată. Deschide link-ul din email, apoi apasă din nou.')}catch(e){gErr(authMsg(e))}}
 async function resendVer(){try{await AUTH.currentUser.sendEmailVerification();gMsg('Am retrimis emailul. Uită-te și în Spam.')}catch(e){gErr(authMsg(e))}}
 async function askAccess(){const prof=!!($('#g_prof')&&$('#g_prof').checked),nume=gval('g_nume'),copil=prof?'(cadru didactic)':gval('g_copil');if(!nume||!copil)return gErr(prof?'Scrie numele tău.':'Scrie numele tău și numele copilului.');
@@ -320,7 +331,8 @@ function gateView(){const W='max-width:560px';
   <label class="f" for="g_pw">Parola</label><input id="g_pw" type="password" autocomplete="current-password" minlength="6">
   <div class="btns"><button class="pri" data-a="g-in">Intră</button><button data-a="g-new">Cont nou</button><button class="ghost" data-a="g-reset">Am uitat parola</button></div>${gnote()}</div>`;
  if(GATE==='verify')return `<div class="card" style="${W}"><h2>Confirmă adresa de email</h2><p>Ți-am trimis un email la <b>${esc(USER&&USER.email||'')}</b>. Deschide link-ul din el (uită-te și în Spam), apoi revino aici.</p>
-  <div class="btns"><button class="pri" data-a="g-ver">Am confirmat</button><button data-a="g-resend">Retrimite emailul</button><button class="ghost" data-a="logout">Ieși din cont</button></div>${gnote()}</div>`;
+  <div class="btns"><button class="pri" data-a="g-ver">Am confirmat</button><button data-a="g-resend">Retrimite emailul</button><button class="ghost" data-a="logout">Ieși din cont</button></div>${gnote()}
+  <div class="vcod"><h3>Nu primești emailul?</h3><p class="mute">La Yahoo și Outlook se întâmplă des. Cere-i lui Teo un cod de intrare și scrie-l aici.</p><div class="btns"><input id="vcod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Codul de la Teo" aria-label="Codul de intrare" style="max-width:180px"><button class="pri" data-a="g-cod">Intră cu codul</button></div></div></div>`;
  const em=esc(USER&&USER.email||'');
  if(GATE==='nolink')return `<div class="card" style="${W}"><h2>Încă puțin</h2><p>Contul <b>${em}</b> e aprobat. Teo îl leagă acum de copilul tău, iar aplicația se deschide singură după aceea.</p><div class="btns"><button class="ghost" data-a="logout">Ieși din cont</button></div>${gnote()}</div>`;
  if(MYREQ&&MYREQ.status==='nou')return `<div class="card" style="${W}"><h2>Cererea ta e trimisă</h2><p>Ai cerut acces ca <b>${esc(MYREQ.nume)}</b>${MYREQ.copil==='(cadru didactic)'?' (cadru didactic)':`, pentru <b>${esc(MYREQ.copil)}</b>`}, cu adresa <b>${em}</b>.</p><p>Când Teo te aprobă, aplicația se deschide singură. Poți închide pagina între timp.</p><div class="btns"><button class="ghost" data-a="logout">Ieși din cont</button></div>${gnote()}</div>`;
@@ -341,7 +353,7 @@ function guessKid(txt){const t=normN(txt).split(/\s+/).filter(Boolean);if(!t.len
 function setLeg(email,id){const e=String(email||'').toLowerCase();if(!e)return Promise.resolve();return id==='__prof'?FS.doc('legaturi/'+e).set({rol:'prof'}):id?FS.doc('legaturi/'+e).set({copil:id}):FS.doc('legaturi/'+e).delete()}
 function accesCard(){const rows=[...ACC.admini.map(e=>[e,'adm']),...ACC.parinti.filter(e=>!ACC.admini.includes(e)).map(e=>[e,'par'])];
  return `<div class="card"><div class="between"><h3>Cine are acces (${rows.length})</h3><button class="pri sm" data-a="acc-edit">Adaugă sau scoate adrese</button></div><p class="mute small">Leagă fiecare cont de copilul lui. Așa vezi cine e cine, iar părintele vede direct ce are de plătit și de predat.</p>
- ${rows.map(([e,r])=>{const c=kid(LEG[e]);return `<div class="row"><span><b>${c?esc(nm(c)):LEG[e]==='__prof'?'Doamna învățătoare / profesor':'<span class="mute">copil nelegat</span>'}</b>${r==='adm'?' <span class="pill">poate modifica</span>':''}<div class="small mute">${c&&c.parinte?esc(c.parinte)+' · ':''}${esc(e)}</div></span><span class="r"><select data-leg="${esc(e)}" aria-label="Copilul contului ${esc(e)}" style="width:auto;min-height:36px"><option value="">copilul?</option><option value="__prof" ${LEG[e]==='__prof'?'selected':''}>Doamna / profesor (fără copil)</option>${kids().map(k=>`<option value="${k.id}" ${LEG[e]===k.id?'selected':''}>${esc(nm(k))}</option>`).join('')}</select></span></div>`}).join('')}</div>`}
+ ${rows.map(([e,r])=>{const c=kid(LEG[e]);return `<div class="row"><span><b>${c?esc(nm(c)):LEG[e]==='__prof'?'Doamna învățătoare / profesor':'<span class="mute">copil nelegat</span>'}</b>${r==='adm'?' <span class="pill">poate modifica</span>':''}<div class="small mute">${c&&c.parinte?esc(c.parinte)+' · ':''}${esc(e)}</div></span><span class="r"><select data-leg="${esc(e)}" aria-label="Copilul contului ${esc(e)}" style="width:auto;min-height:36px"><option value="">copilul?</option><option value="__prof" ${LEG[e]==='__prof'?'selected':''}>Doamna / profesor (fără copil)</option>${kids().map(k=>`<option value="${k.id}" ${LEG[e]===k.id?'selected':''}>${esc(nm(k))}</option>`).join('')}</select>${r==='par'?`<button class="ghost sm" data-a="acc-cod" data-e="${esc(e)}" title="Pentru cine nu primește emailul de confirmare">Cod</button>`:''}</span></div>`}).join('')}<p class="mute small">Butonul <b>Cod</b> e pentru cine nu primește emailul de confirmare (des la Yahoo): îi dai un cod de 6 cifre și intră cu el.</p></div>`}
 function voteApp(d){const c=MYKID;if(!c||!USER)return;const id=d.id+'_'+c,cur=(VOT[d.id]||{})[c],i=+d.i;
  (cur===i?FS.doc('voturi/'+id).delete():FS.doc('voturi/'+id).set({d:d.id,c,i,t:today()})).then(()=>toast(cur===i?'Am retras votul.':'Am înregistrat votul.')).catch(()=>toast('Votul nu s-a salvat. Mai încearcă.'))}
 let WMSG='';
@@ -527,6 +539,7 @@ function todoCard(){const t=today(),out=[];
 /* ---------- „Pentru copilul meu” ---------- */
 let MYKID=(()=>{try{return localStorage.getItem('clasa-copil')||''}catch(e){return ''}})();
 function setMy(v){if(LOCK())return;MYKID=v;try{localStorage.setItem('clasa-copil',v)}catch(e){}render()}
+function zilunga(x){const d=D(x);return d.toLocaleDateString('ro-RO',{weekday:'long'})+', '+d.getDate()+' '+d.toLocaleDateString('ro-RO',{month:'short'}).replace('.','')}
 function mine(c){const t=today(),out=[];
  S.colectari.items.filter(k=>k.status!=='incheiat'&&k.mod!=='liber'&&target(k.tinta).some(x=>x.id===c.id)).forEach(k=>{const x=k.copii[c.id]||{};if(x.nu)return;const d=due(k,c);
   out.push(x.ok?{ok:1,t:k.titlu,s:'plătit'+(x.p?', '+lei(x.p):'')}:{d:k.termen||'',t:k.titlu,s:(d?lei(d):k.mod==='var'?'alegi varianta':k.mod==='cant'?'spui câte bucăți':'suma se anunță')+(k.termen?', '+cand(k.termen):''),id:k.id})});
@@ -1004,7 +1017,7 @@ const A={
  'msg-done':d=>{const m=MESAJE.find(x=>x.id===d.id);if(m)FS.doc('mesaje/'+d.id).update({gata:!m.gata}).catch(()=>toast('Nu s-a salvat.'))},
  'msg-del':(d,b)=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sigur?';return}FS.doc('mesaje/'+d.id).delete().then(()=>toast('Am șters mesajul.')).catch(()=>toast('Nu s-a șters.'))},
  'msg-note':d=>{const m=MESAJE.find(x=>x.id===d.id);if(!m)return;S.eu.notite.push({id:uid(),data:today(),sursa:'Mesaj de la '+(m.nume||m.email||'un părinte'),text:m.text,gata:false});commit('eu');toast('Am făcut notiță.')},
- login:()=>login(),logout:async()=>{AUTHERR='';AUTHMSG='';const ks=[...dirty];ks.forEach(k=>clearTimeout(timers[k]));for(const k of ks){try{await flush(k,EPOCH)}catch(e){}}if(AUTH)AUTH.signOut()},'g-in':()=>pwIn(),'g-new':()=>pwNew(),'g-reset':()=>pwReset(),'g-ver':()=>verified(),'g-resend':()=>resendVer(),'g-ask':()=>askAccess(),'cer-ok':d=>{const s=document.querySelector(`select[data-cer="${CSS.escape(d.id)}"]`),v=s&&s.value;if(!v){toast('Alege întâi copilul (sau „Doamna”).');if(s)s.focus();return}approve(d.id,true,v)},'cer-no':d=>approve(d.id,false),'go-setari':()=>{location.hash='setari'},
+ login:()=>login(),logout:async()=>{AUTHERR='';AUTHMSG='';const ks=[...dirty];ks.forEach(k=>clearTimeout(timers[k]));for(const k of ks){try{await flush(k,EPOCH)}catch(e){}}if(AUTH)AUTH.signOut()},'g-in':()=>pwIn(),'g-new':()=>pwNew(),'g-reset':()=>pwReset(),'g-ver':()=>verified(),'g-cod':()=>codIntrare(),'acc-cod':d=>codNou(d.e),'g-resend':()=>resendVer(),'g-ask':()=>askAccess(),'cer-ok':d=>{const s=document.querySelector(`select[data-cer="${CSS.escape(d.id)}"]`),v=s&&s.value;if(!v){toast('Alege întâi copilul (sau „Doamna”).');if(s)s.focus();return}approve(d.id,true,v)},'cer-no':d=>approve(d.id,false),'go-setari':()=>{location.hash='setari'},
  'acc-edit':()=>form('Cine are acces',[{k:'admini',l:'Pot modifica (câte o adresă Gmail pe rând)',t:'area'},{k:'parinti',l:'Doar citesc: părinții (câte o adresă Gmail pe rând)',t:'area'}],{admini:ACC.admini.join('\n'),parinti:ACC.parinti.join('\n')},v=>{const L=s=>[...new Set(s.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];const a=L(v.admini),pp=L(v.parinti);const me=(USER&&USER.email||'').toLowerCase();if(!a.includes(me))return 'Păstrează-ți adresa ta la „Pot modifica”, altfel îți pierzi accesul.';FS.doc('acces/lista').set({admini:a,parinti:pp}).then(()=>toast('Am salvat lista de acces.')).catch(()=>toast('Nu s-a salvat lista.'))}),
  copy:(d,b)=>copyText($('#msg').value,b),shut:()=>shut(),
  undo:()=>{if(!UNDO)return;Object.entries(UNDO.prev).forEach(([k,v])=>S[k]=v);const ks=Object.keys(UNDO.prev);UNDO=null;$('#toast').classList.remove('show');commit(...ks)},

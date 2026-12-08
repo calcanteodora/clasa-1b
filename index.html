@@ -41,6 +41,7 @@ main{padding:16px max(4vw,14px) 100px;max-width:1180px}
 .card.hero .mute{color:#d7e1ff}.card.hero .pill{background:rgba(255,255,255,.18);color:#fff}
 .brand{display:flex;gap:14px;align-items:center;margin-bottom:12px}.brand h2{margin:0}.brand .bcls{margin:2px 0 0;color:var(--mute);font-size:15px;line-height:1.35;white-space:nowrap}
 .vcod{margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#e3e8f2)}.vcod h3{margin:0 0 4px}
+input.need{border-color:#E0433A!important;box-shadow:0 0 0 3px rgba(224,67,58,.2)}
 .copy{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute);opacity:.8}
 .mute{color:var(--mute);font-size:14px}.small{font-size:14px}
 .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.row:last-child{border-bottom:0}
@@ -301,11 +302,12 @@ function login(){AUTHERR='';AUTHMSG='';const p=new firebase.auth.GoogleAuthProvi
 const gval=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
 function gErr(m){AUTHERR=m;AUTHMSG='';render()}
 function gMsg(m){AUTHMSG=m;AUTHERR='';render()}
-async function pwIn(){const em=gval('g_em'),pw=$('#g_pw')?$('#g_pw').value:'';if(!em||!pw)return gErr('Scrie emailul și parola.');
+function needF(){const t=!gval('g_em')?$('#g_em'):$('#g_pw');if(t){t.classList.add('need');try{t.focus()}catch(e){}t.scrollIntoView({block:'center'})}}
+async function pwIn(){const em=gval('g_em'),pw=$('#g_pw')?$('#g_pw').value:'';if(!em||!pw){gErr('Scrie sus emailul și parola, apoi apasă „Intră”.');return needF()}
  try{AUTHERR='';await AUTH.signInWithEmailAndPassword(em,pw)}catch(e){gErr(authMsg(e))}}
-async function pwNew(){const em=gval('g_em'),pw=$('#g_pw')?$('#g_pw').value:'';if(!em||!pw)return gErr('Scrie emailul și o parolă de cel puțin 6 caractere.');
+async function pwNew(){const em=gval('g_em'),pw=$('#g_pw')?$('#g_pw').value:'';if(!em||!pw||pw.length<6){gErr('Mai întâi scrie sus adresa de email și alege o parolă de cel puțin 6 caractere, apoi apasă din nou „Cont nou”.');return needF()}
  try{AUTHERR='';const r=await AUTH.createUserWithEmailAndPassword(em,pw);try{await r.user.sendEmailVerification()}catch(e){}}catch(e){gErr(authMsg(e))}}
-async function pwReset(){const em=gval('g_em');if(!em)return gErr('Scrie mai întâi emailul, apoi apasă din nou „Am uitat parola”.');
+async function pwReset(){const em=gval('g_em');if(!em){gErr('Scrie mai întâi emailul sus, apoi apasă din nou „Am uitat parola”.');return needF()}
  try{await AUTH.sendPasswordResetEmail(em);gMsg('Ți-am trimis un email cu link pentru parolă nouă. Uită-te și în Spam.')}catch(e){gErr(authMsg(e))}}
 async function codIntrare(){const u=AUTH.currentUser,c=String(($('#vcod')||{}).value||'').replace(/\D/g,'');if(!u)return;if(c.length!==6)return gErr('Codul are 6 cifre.');
  try{await FS.doc('confirmari/'+u.uid).set({email:String(u.email||'').toLowerCase(),cod:c,t:new Date().toISOString()});await u.getIdToken(true);AUTHMSG='';AUTHERR='';enter(u)}
@@ -914,7 +916,7 @@ function migrate4(){setTimeout(migrate5,400);if(S.setari.v4||!S.copii.items.leng
  if(!S.documente.items.some(d=>/ROI|Regulament/i.test(d.titlu))){S.documente.items.push({id:uid(),titlu:'Regulamentul de organizare și funcționare (ROF)',cat:'Școala',link:'https://share.google/s09NbmebiaeVWTAdD',nota:''});ch.add('documente')}
  S.setari.v4=true;ch.add('setari');ch.forEach(k=>save(k))}
 function render(){moreUpd();if(loaded&&!GATE&&!ro&&mode==='db'&&!MIGR){MIGR=true;setTimeout(migrate,300)}const t=tab();nav();const s=S.setari;const pre=GATE||!loaded;$('#h1').textContent=pre?'Clasa I B':(s.clasa?'Clasa '+s.clasa:'Caietul clasei');$('#sub').textContent=pre?'Steluțele de mare':(s.porecla||s.scoala||'Caietul clasei');
- document.body.classList.toggle('gate',!!GATE);if(GATE){$('#app').innerHTML=gateView()+COPY;return}
+ document.body.classList.toggle('gate',!!GATE);if(GATE){const keep={},fa=document.activeElement&&document.activeElement.id;$('#app').querySelectorAll('input[id]').forEach(i=>{if(i.value)keep[i.id]=i.value});$('#app').innerHTML=gateView()+COPY;Object.keys(keep).forEach(k=>{const i=document.getElementById(k);if(i&&!i.value)i.value=keep[k]});if(fa){const i=document.getElementById(fa);if(i&&i.focus)try{i.focus({preventScroll:true})}catch(e){}}return}
  if(!loaded){$('#app').innerHTML='<p class="empty">Se încarcă…</p>';return}
  $('#app').innerHTML=(V_[t]||V_.acasa)()+COPY;
  const tp=$('#tpick');if(tp)tp.onchange=()=>{V.tday=tp.value;render()};const ff=$('#ffilt');if(ff)ff.onchange=()=>{V.fond=ff.value;render()}}

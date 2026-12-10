@@ -248,7 +248,7 @@ function voteApp(d){const c=MYKID;if(!c)return;const v=VOT[d.id]=VOT[d.id]||{},i
 function demoFull(){const T=today(),D=n=>add(T,n);
  const mon=n=>{const x=new Date(T+'T12:00:00');const w=(x.getDay()+6)%7;x.setDate(x.getDate()-w+7*n);return x.toISOString().slice(0,10)};
  const N=[['Ana','F','Ioana Marin'],['Matei','M','Andrei Stoica'],['Bianca','F','Elena Vasile'],['Luca','M','Mihai Tudor'],['Ilinca','F','Diana Pavel'],['David','M','Raluca Ene'],['Sofia','F','Cristina Badea'],['Rareș','M','Alina Ilie'],['Maria','F','Oana Dobre'],['Eric','M','Simona Lazăr'],['Irina','F','Bogdan Rusu'],['Toma','M','Laura Pop']];
- S.setari=Object.assign(DEF.setari(),{clasa:'a II-a A',porecla:'Bufnițele istețe',scoala:'Școala demonstrativă',invatatoare:'doamna învățătoare',semnatura:'Reprezentantul clasei',iban:'RO00 DEMO 0000 0000 0000 0000',cash:'la reprezentantul clasei',nrCopii:12,nrFete:6,obiecte:{EF:'Echipamentul de sport',AVAP:'Acuarelele și pensulele',MM:'Caietul de muzică'}});
+ S.setari=Object.assign(DEF.setari(),{clasa:'a II-a A',porecla:'Rățuște vesele',scoala:'Școala demonstrativă',invatatoare:'doamna învățătoare',semnatura:'Reprezentantul clasei',iban:'RO00 DEMO 0000 0000 0000 0000',cash:'la reprezentantul clasei',nrCopii:12,nrFete:6,obiecte:{EF:'Echipamentul de sport',AVAP:'Acuarelele și pensulele',MM:'Caietul de muzică'}});
  S.copii.items=N.map((x,i)=>({id:'c'+(i+1),nume:x[0],gen:x[1],parinte:x[2],tel:'',zi:'',note:''}));
  S.orar.zile={1:['CLR','MEM','MM','AVAP'],2:['CLR','MEM','Engleză','EF'],3:['CLR','MEM','DP'],4:['CLR','AVAP','EF'],5:['CLR','MEM','Religie']};
  S.orar.exceptii=[{id:'x1',data:D(12),tip:'liber',nota:'Zi liberă pentru toți elevii.'}];

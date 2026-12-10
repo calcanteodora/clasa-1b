@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caietul clasei – demo</title>
+<meta name="description" content="Încearcă aplicația Caietul clasei cu o clasă inventată, fără cont.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical, warm; the class rep's working tool, used daily on a phone
+   IDEA: the class notebook: blue cover with a white label, lined pages inside
+   PICTURE: the "Mâine" card (timetable, what to pack, outfits) opens the home screen, then money and events
+   COLOUR and TYPE: cover blue, pencil yellow for everything that goes to the WhatsApp group, red only for deletes and overdue; Baloo 2 + Nunito
+   LAYOUT: bottom tab bar on phones, sidebar from 900px; cards in one column, two columns on wide screens */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fd,#0b1220);--card:light-dark(#ffffff,#131d33);--ink:light-dark(#14213d,#e8edf7);--mute:light-dark(#5a6683,#9fadca);--blue:light-dark(#2350d0,#7d9cff);--btn:light-dark(#2350d0,#4a6ee0);--cover:light-dark(#2350d0,#162c6c);--line:light-dark(#e2e8f6,#22304e);--field:light-dark(#f7f9ff,#0f1830);--soft:light-dark(#eaf0ff,#1a2747);--red:light-dark(#d62839,#ff6b7a);--yel:light-dark(#ffcf3f,#e4bb3c);--warn:light-dark(#fff3c4,#3a3115)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:26px;margin:4px 0 14px}h3{font-size:19px;margin:0 0 6px}
+.bar{background:var(--cover);color:#fff;padding:12px max(4vw,14px);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.label{background:#fff;color:#14213d;border-radius:10px;padding:4px 12px 2px;transform:rotate(-1deg);box-shadow:0 4px 0 rgba(0,0,0,.18);background-image:repeating-linear-gradient(transparent 0 15px,#dfe7fa 15px 16px);background-position:0 30px;max-width:80%}
+.label b{font-family:"Baloo 2",sans-serif;font-size:22px;display:block;line-height:1.1;white-space:nowrap}.label small{font-size:14px;font-weight:700;color:#2350d0;display:block;white-space:nowrap}
+.label{display:flex;align-items:center;gap:10px}.label .star{width:38px;height:38px;flex:none;transform:rotate(-8deg);filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
+.st{margin-left:auto;font-size:13px;background:rgba(255,255,255,.16);padding:5px 11px;border-radius:99px;white-space:nowrap}
+#shell{display:block}
+nav#nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav#nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:700;min-height:54px}
+nav#nav a.on{color:var(--blue)}nav#nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav#nav .side{display:none}
+main{padding:16px max(4vw,14px) 100px;max-width:1180px}
+@media(min-width:900px){#shell{display:grid;grid-template-columns:230px minmax(0,1fr)}nav#nav{position:sticky;top:64px;height:calc(100vh - 64px);display:flex;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:14px 10px;gap:2px;overflow:auto}nav#nav a{flex-direction:row;gap:10px;font-size:15px;padding:9px 12px;border-radius:10px;min-height:42px}nav#nav a.on{background:var(--soft)}nav#nav .side{display:flex}nav#nav .mob{display:none}main{padding:24px 32px 60px}}
+.grid{display:grid;gap:16px}@media(min-width:760px){.grid.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card.hero{background:var(--cover);color:#fff;border:0;background-image:repeating-linear-gradient(transparent 0 31px,rgba(255,255,255,.08) 31px 32px)}
+.card.hero .mute{color:#d7e1ff}.card.hero .pill{background:rgba(255,255,255,.18);color:#fff}
+.brand{display:flex;gap:14px;align-items:center;margin-bottom:12px}.brand h2{margin:0}.brand .bcls{margin:2px 0 0;color:var(--mute);font-size:15px;line-height:1.35;white-space:nowrap}
+.vcod{margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#e3e8f2)}.vcod h3{margin:0 0 4px}
+input.need{border-color:#E0433A!important;box-shadow:0 0 0 3px rgba(224,67,58,.2)}
+.copy{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute);opacity:.8}
+.mute{color:var(--mute);font-size:14px}.small{font-size:14px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.row:last-child{border-bottom:0}
+.row .r{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.between{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button,.btn{font:800 15px Nunito,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.pri{background:var(--btn);border-color:transparent;color:#fff}.say{background:var(--yel);border-color:var(--yel);color:#14213d}
+.del{color:var(--red)}.del.sure{background:var(--red);border-color:var(--red);color:#fff}
+.sm{min-height:36px;padding:0 10px;font-size:14px}.ghost{background:none;border-color:transparent;color:var(--blue)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select,textarea{font:16px Nunito,sans-serif;width:100%;min-height:44px;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+textarea{min-height:84px}
+label.f{display:block;font-weight:800;font-size:14px;margin:10px 0 4px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;margin:10px 0}.chk input{width:22px;min-height:22px}
+.f2{display:grid;gap:0 12px}@media(min-width:560px){.f2{grid-template-columns:1fr 1fr}}
+.pill{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--blue);white-space:nowrap}
+.pill.y{background:var(--warn);color:var(--ink);box-shadow:inset 0 0 0 1px light-dark(#f0d36a,#6b5a1f)}.pill.r{background:var(--red);color:#fff}.pill.g{background:var(--line);color:var(--mute)}
+.bar2{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 4px}.bar2 i{display:block;height:100%;background:var(--blue);border-radius:inherit}
+.big{font-family:"Baloo 2",sans-serif;font-size:30px;line-height:1;white-space:nowrap}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px}.tabs button{flex:none;border-radius:99px}.tabs .on{background:var(--btn);color:#fff;border-color:transparent}
+.tick{flex:none;width:36px;height:36px;border-radius:8px;border:2px solid var(--blue);display:inline-grid;place-items:center;color:#fff;font-weight:800;background:none;padding:0;min-height:36px}
+.tick.on{background:var(--blue)}
+.kid{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.kid:last-child{border:0}.kid .n{font-weight:800;min-width:150px}
+.g{font-size:12px;font-weight:800;border-radius:6px;padding:0 6px;background:var(--soft);color:var(--blue)}.g.F{background:light-dark(#ffe3ec,#45202d);color:light-dark(#b0204f,#ff9cbd)}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.day:last-child{border:0}
+.dd{font-family:"Baloo 2",sans-serif;font-size:28px;line-height:.9;color:var(--blue)}.dd small{display:block;font:700 12px Nunito,sans-serif;color:var(--mute)}
+.subj{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.subj span{background:var(--soft);color:var(--blue);font-weight:800;font-size:14px;padding:3px 10px;border-radius:8px}
+.card.hero .subj span{background:rgba(255,255,255,.18);color:#fff}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.steps button{min-height:34px;font-size:13px;padding:0 10px;border-radius:99px}.steps .on{background:var(--btn);color:#fff;border-color:transparent}.steps .past{background:var(--soft);color:var(--blue)}
+.ott{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}@media(max-width:600px){.ott{grid-template-columns:1fr}}
+.ott .c{background:var(--field);border-radius:10px;padding:10px}
+.warn{background:var(--warn);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.empty{color:var(--mute);font-style:italic;padding:6px 0}
+.sheet{position:fixed;inset:0;background:rgba(6,12,28,.55);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:10px}.sheet.show{display:flex}@media(min-width:620px){.sheet{align-items:center}}
+.panel{background:var(--card);border-radius:16px;padding:18px;width:min(640px,100%);max-height:92vh;overflow:auto}
+.panel textarea.msg{min-height:240px}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);width:max-content;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:none;gap:10px;align-items:center;z-index:30;font-weight:700;max-width:92vw}.toast.show{display:flex}.toast button{min-height:36px;background:var(--yel);color:#14213d;border:0}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mute)}td.num,th.num{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.qty{width:74px;min-height:36px;padding:4px 8px}
+.chan{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
+.more a{display:flex;align-items:center;justify-content:space-between;padding:14px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800;min-height:50px}
+body.ro .tick{pointer-events:none}
+body.ro button[data-a]:not(.tick):not(.pub):not([data-a=back]):not([data-a=bsub]):not([data-a=tday]):not([data-a=col-open]):not([data-a=ev-open]):not([data-a=copy]):not([data-a=shut]):not([data-a=logout]):not([data-a=login]):not([data-a=m-zi]):not([data-a=m-absent]):not([data-a=my-change]),body.ro form[data-f],body.ro select[data-rot],body.ro select[data-ch],body.ro select[data-var],body.ro input.qty{display:none!important}
+body.gate nav,body.gate .tabs{display:none!important}
+.okmsg{background:#e3f6ea;border-radius:12px;padding:10px 14px;margin:12px 0 0}
+.card.mine{border:2px solid var(--sun,#ffcf3f)}
+.card.mine select{margin-top:6px}
+.btn.onblue{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
+button.kidrow{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;width:100%;padding:12px 4px;border-bottom:1px solid var(--line,#e6eaf3);cursor:pointer}
+button.kidrow:hover{background:rgba(35,80,208,.05)}
+button.kidrow:focus-visible{outline:3px solid var(--blue,#2350d0);outline-offset:2px}
+.kidrow .note{color:var(--red,#c62828);font-weight:600}
+.kid .more{font-size:20px;line-height:1;min-width:40px}
+#st[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.chip{min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.docs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.doc{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:10px;background:var(--soft);color:var(--blue);font-weight:700;font-size:14px;text-decoration:none}
+.doc::before{content:"";width:12px;height:14px;border:2px solid currentColor;border-radius:2px}
+.doc.pin::before,.doc.ph::before,.doc.vid::before{border:0;width:auto;height:auto;font-size:15px}.doc.pin::before{content:"📌"}.doc.ph::before{content:"🖼️"}.doc.vid::before{content:"▶️"}
+a.row.link{color:inherit;text-decoration:none}a.row.link:hover b{color:var(--blue)}
+.av{padding:10px 0;border-top:1px solid var(--line)}.av:first-of-type{border-top:0}
+section.card{scroll-margin-top:12px}
+.grp{margin:20px 0 8px}
+#nav .side.grp{display:none}
+@media(min-width:900px){#nav .side.grp{display:block;padding:14px 12px 4px;font-size:12px;font-weight:800;color:var(--mute)}}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0}
+.cal .ch{text-align:center;font-size:12px;font-weight:800;color:var(--mute)}
+.cal .cd{position:relative;aspect-ratio:1;max-height:56px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--field)}
+.cal .cd.e{background:none}.cal .cd.we{color:var(--mute);background:none}
+.cal .cd.today{outline:2px solid var(--blue);outline-offset:-2px}
+.cal .cd i{position:absolute;bottom:5px;width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.x-vacanta{background:light-dark(#ffe9a8,#4a3d12)!important}.x-liber{background:light-dark(#ffd3d8,#4d1b23)!important}.x-altfel{background:light-dark(#e3d9ff,#2f2552)!important}.x-verde{background:light-dark(#cdeed6,#173b25)!important}
+.x-scurt,.x-orar,.x-info{background:light-dark(#dfe7fa,#1d2a49)!important}
+.pill.x-vacanta,.pill.x-liber,.pill.x-altfel,.pill.x-verde{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}.legend i.dot{width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.doc.song{background:light-dark(#ffe9ec,#4a1b24);color:light-dark(#b3001e,#ff9aa9)}.doc.song::before{width:0;height:0;border:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;border-radius:0}
+.trip{display:grid;gap:10px;margin-top:8px}
+.sarh{display:block;margin-top:6px;font-size:14px;min-height:36px;padding:4px 8px;max-width:100%}
+.gbtn{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:0 20px 0 14px;border-radius:99px;background:#fff;color:#1f1f1f;border:1px solid #747775;font-weight:700;font-size:16px;cursor:pointer}.gbtn:hover{background:#f2f2f2}.gbtn .glogo{width:20px;height:20px;flex:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 14px;border-radius:99px;background:var(--field)}
+.seg button{border:0;background:transparent;border-radius:99px;min-height:40px;font-weight:800;color:inherit;box-shadow:none}.seg button.on{background:var(--btn);color:#fff}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.acts .ordt{grid-column:1/-1;justify-self:end;min-height:36px;font-size:14px;padding:0 14px}.acts .ordt.on{background:var(--btn);color:#fff}
+.acts button{min-width:0;white-space:normal;line-height:1.2}.acts .wide{grid-column:1/-1}
+.mypay{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--field)}.mypay.ok{color:var(--grn,inherit)}
+details.proj>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px}details.proj>summary::-webkit-details-marker{display:none}
+details.proj .chev{flex:none;width:12px;height:12px;border-right:3px solid var(--blue);border-bottom:3px solid var(--blue);transform:rotate(45deg);margin:0 6px 6px 0;transition:transform .2s}
+details.proj[open] .chev{transform:rotate(-135deg);margin:6px 6px 0 0}details.proj[open]>summary{margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){details.proj .chev{transition:none}}
+.vw{overflow:auto;max-height:72vh;border-radius:12px;background:var(--field);margin:10px 0 6px;-webkit-overflow-scrolling:touch}.vw img{display:block;width:100%;height:auto;cursor:zoom-in}.vw img.z{width:220%;max-width:none;cursor:zoom-out}
+.vwf{width:100%;height:70vh;border:0;border-radius:12px;background:var(--field);margin:10px 0 6px}
+.stop{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:14px;background:var(--field)}
+.stop .lt{flex:none;width:46px;height:46px;border-radius:12px;background:var(--blue);color:#fff;font-size:26px;font-weight:800;line-height:46px;text-align:center}
+.btn.up{margin:6px 0 4px;cursor:pointer}
+details.how{margin:-4px 0 12px}details.how summary{cursor:pointer;color:var(--blue);font-weight:800;font-size:14px;min-height:32px;display:inline-flex;align-items:center;list-style:none}
+details.how summary::-webkit-details-marker{display:none}details.how summary::before{content:"?";display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--soft);margin-right:6px;font-size:12px}
+details.how[open] summary{margin-bottom:4px}
+.ord{display:inline-flex;margin-left:auto;gap:4px}.ord .mv{min-width:40px;min-height:40px;padding:0;border-radius:10px;font-size:13px;color:var(--blue)}
+.mine-vote{margin-top:10px;padding:10px;border-radius:12px;background:var(--soft)}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(5px)}}}
+#demobar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:#F5C542;color:#14213D;padding:8px 16px;font-size:14px;line-height:1.35}
+#demobar p{margin:0}#demobar .seg{display:flex;background:#fff;border-radius:999px;padding:3px}
+#demobar .seg button{border:0;background:none;font:inherit;font-weight:800;padding:5px 12px;border-radius:999px;color:#14213D;cursor:pointer;min-height:32px}
+#demobar .seg button[aria-pressed="true"]{background:#14213D;color:#fff}
+</style>
+</head>
+<body>
+<header class="bar"><div class="label"><svg class="star" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="10" fill="#F5C542"/><path d="M13 25l7 7 15-16" fill="none" stroke="#14213D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b id="h1">Clasa</b><small id="sub">Caietul clasei</small></span></div><span class="st" id="st">Se încarcă…</span></header>
+<div id="demobar" role="region" aria-label="Demo"><p><b>Demo:</b> clasă inventată, nimic nu se salvează.</p><div class="seg" role="group" aria-label="Vezi aplicația ca"><button type="button" data-rol="p" aria-pressed="true">Părinte</button><button type="button" data-rol="r" aria-pressed="false">Reprezentant</button></div></div>
+<div id="shell"><nav id="nav"></nav><main id="app"></main></div>
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast"><span id="tt"></span><button data-a="undo">Anulează</button></div>
+<script>
+{
+/* ---------- utilitare ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const D=s=>new Date(s+'T12:00');
+const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const dow=s=>{const w=D(s).getDay();return w===0?7:w};
+const fmt=s=>s?D(s).toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long'}):'data se anunță';
+const fmtS=s=>s?D(s).toLocaleDateString('ro-RO',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,''):'—';
+const zile=s=>Math.round((D(s)-D(today()))/864e5);
+const cand=s=>{if(!s)return '';const z=zile(s);return z<0?(z===-1?'ieri':'acum '+(-z)+' zile'):z===0?'azi':z===1?'mâine':'în '+z+' zile'};
+const lei=n=>(Math.round((+n||0)*100)/100).toLocaleString('ro-RO')+' lei';
+const clone=o=>JSON.parse(JSON.stringify(o));
+const tel=t=>{let d=String(t||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='4'+d;return d};
+const wa=(t,m)=>'https://wa.me/'+(t?tel(t):'')+'?text='+encodeURIComponent(m);
+const ZILE=['','Luni','Marți','Miercuri','Joi','Vineri'];
+const baseSubj=s=>String(s).replace(/\s*\(.*\)\s*/,'').trim();
+
+/* ---------- date ---------- */
+const DEF={
+ setari:()=>({clasa:'',scoala:'',invatatoare:'',semnatura:'',anScolar:'',sfarsitAn:'',iban:'',revolut:'',cash:'',nrCopii:0,nrFete:0,obiecte:{},materii:{}}),
+ copii:()=>({items:[]}),orar:()=>({zile:{1:[],2:[],3:[],4:[],5:[]},exceptii:[]}),teme:()=>({items:[]}),evenimente:()=>({items:[]}),
+ fonduri:()=>({items:[{id:'fc',nume:'Fondul clasei',nota:''}],miscari:[]}),colectari:()=>({items:[]}),decizii:()=>({items:[]}),
+ rotatie:()=>({titlu:'Luni dulci',perData:2,start:'',nota:'',slots:{}}),liste:()=>({items:[]}),pierdute:()=>({items:[]}),
+ cadouri:()=>({persoane:[],istoric:[]}),avizier:()=>({items:[]}),
+ eu:()=>({notite:[],docs:[],contrib:{}}),documente:()=>({items:[]}),proiecte:()=>({items:[]}),
+ /* Telefoanele și notele despre copii stau separat, într-un document pe care îl citește doar administratorul. */
+ contacte:()=>({c:{}})};
+const KEYS=Object.keys(DEF);
+let S={};KEYS.forEach(k=>S[k]=DEF[k]());
+/* ---------- nume, link-uri, ordine ---------- */
+const ct=c=>Object.assign({tel:c.tel||'',tel2:c.tel2||'',note:c.note||''},(S.contacte.c||{})[c.id]||{});
+const telFmt=t=>String(t||'').replace(/\s+/g,'').replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3');
+/* Părinții văd doar prenumele celorlalți copii (GDPR: cât mai puține date). Numele complete le văd doar Teo și doamna. */
+const SHORT=c=>ro&&!PROF&&c.id!==MYKID;
+/* În aplicația publicată, părintele e legat de copilul lui și nu îl poate schimba. */
+const LOCK=()=>(PLAT==='fb'||PLAT==='dm')&&ro&&!PROF;
+const nm=c=>c?(SHORT(c)?c.nume:[c.nume,c.familie].filter(Boolean).join(' ')):'';
+const pnm=c=>c?(SHORT(c)?c.nume:(c.parinte||nm(c))):'';
+/* Fișierele încărcate în aplicație. În varianta GitHub stau în folderul fise/ de lângă aplicație. */
+const BLOBS={'8ebf3008b1a815493a1f50ca8be4604e':'Fisa_Anglia.jpg','aa69af9dfc580f2fae358391bfbd9e94':'Fisa_Ungaria.jpg','c630d7b6eff5348f2c405ba5f78f3927':'Fisa_Norvegia.jpg','16cc59bad7e2f2d11ea6cc32345b4591':'Fisa_Rusia.jpg','6554f2d6c1d054e84dcc39c2d6263093':'Fisa_Olanda.jpg','77148fa80bcfb66427cecadcc63ef473':'Fisa_Liban.jpg','9200c1aa934bc38a3dd846e48021d425':'Fisa_Canada.jpg','86bde80a156e379cb7564c2a19fa2b06':'Fisa_Egipt.jpg','7945be1c90c6568ba55763e922e7540d':'Fisa_Italia.jpg','0444d3a117e24b8b76623c9461242a8a':'Coperta_album.jpg','63685f8d16ad868fe1bbff3241d9c48a':'Bilete_Anglia.jpg','eed581d08b96518f57bbc2d1b930379a':'Bilete_Canada.jpg','8367c39e7167c77bda6fa9bf6bb4576d':'Bilete_Egipt.jpg','c82c831b588e9b8d5d58f84b589a145b':'Bilete_Italia.jpg','5acd8ad57601dcd8831b12b0a272ea8d':'Bilete_Liban.jpg','390cd74a684cd2426a857b5d61ba7582':'Raport_general_2025-2026.pdf','7bae6353d16813f662bdc865b409fda9':'_Propuneri.pdf'};
+const blobId=u=>{const m=String(u||'').match(/^\/_blob\/([a-f0-9]+)$/i);return m?m[1].toLowerCase():''};
+const fileUrl=u=>{const id=blobId(u);if(!id||PLAT==='cl')return u;const f=BLOBS[id];return f&&f[0]!=='_'?f:''};
+const fileKind=u=>{const f=BLOBS[blobId(u)]||String(u||'').split(/[?#]/)[0];return /\.(jpe?g|png|webp|gif)$/i.test(f)?'img':/\.pdf$/i.test(f)?'pdf':blobId(u)?'?':'web'};
+const safeUrl=u=>{u=String(u||'').trim();return /^https:\/\/\S+$/i.test(u)||(!!blobId(u)&&!!fileUrl(u))};
+const parseDocs=t=>String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)\s*(https:\/\/\S+|\/_blob\/[a-f0-9]+)\s*$/i);if(!m)return null;return {n:(m[1]||'').replace(/[|:–-]+\s*$/,'').trim()||'Document',u:m[2]}}).filter(Boolean);
+const docsTxt=a=>(a||[]).map(d=>d.n+' | '+d.u).join('\n');
+const docKind=u=>/pin\.it|pinterest\./i.test(u)?'pin':/drive\.google|photos\.app\.goo\.gl|photos\.google/i.test(u)?'ph':/youtu\.?be/i.test(u)?'vid':'';
+const docLbl=a=>{const c={pin:0,ph:0,vid:0,'':0},tot={pin:0,ph:0,vid:0,'':0};a.forEach(d=>{if(d.n==='Document')tot[docKind(d.u)]++});return a.map(d=>{if(d.n!=='Document')return d.n;const k=docKind(d.u),i=++c[k],m=tot[k]>1;return k==='pin'?'Ideea '+i:k==='ph'?(m?'Poza '+i:'Poza'):k==='vid'?(m?'Video '+i:'Video'):(m?'Link '+i:'Link')})};
+const docsHtml=a=>{a=(a||[]).filter(d=>safeUrl(d.u));if(!a.length)return '';const L=docLbl(a);return `<div class="docs">${a.map((d,i)=>fileKind(d.u)==='web'?`<a class="doc ${docKind(d.u)}" href="${esc(d.u)}" target="_blank" rel="noopener">${esc(L[i])}</a>`:`<a class="doc pub" href="${esc(fileUrl(d.u))}" data-a="view" data-u="${esc(d.u)}" data-n="${esc(L[i])}">${esc(L[i])}</a>`).join('')}</div>`};
+/* Fișele și pozele se deschid în aplicație, nu într-o filă nouă: așa merg și pe telefon. */
+function viewFile(u,n){const src=fileUrl(u),k=fileKind(u),fn=(BLOBS[blobId(u)]||n||'fisier').replace(/^_/,'');
+ const body=k==='pdf'?`<iframe class="vwf" src="${esc(src)}" title="${esc(n)}"></iframe><p class="mute small">Dacă nu se vede aici, apasă „Descarcă”.</p>`:`<div class="vw"><img src="${esc(src)}" alt="${esc(n)}" data-a="zoom" class="pub"></div><p class="mute small">Atinge poza ca s-o mărești.</p>`;
+ $('#panel').innerHTML=`<div class="between"><h2 style="margin:0">${esc(n)}</h2><button type="button" class="sm" data-a="shut">Închide</button></div>${body}<div class="btns">${PLAT==='cl'?(DL?`<button type="button" class="pub" data-a="dl" data-u="${esc(src)}" data-f="${esc(fn)}">Descarcă</button>`:''):`<a class="btn" href="${esc(src)}" download="${esc(fn)}" target="_blank" rel="noopener">Descarcă</a>`}</div>`;
+ const im=$('#panel .vw img');if(im&&k==='?')im.onerror=()=>{im.parentNode.outerHTML=`<iframe class="vwf" src="${esc(src)}" title="${esc(n)}"></iframe>`};
+ openSheet()}
+const DOCF={k:'docs',l:'Documente sau poze (câte unul pe rând: nume | link din Google Drive)',t:'area',ph:'Bon Kaufland | https://drive.google.com/…'};
+let VOT={},MESAJE=[],LEG={},ASSETS=null,DL=null;
+async function upFiles(inp){const ta=document.getElementById(inp.dataset.up);if(!ASSETS||!ta)return;const fs=[...inp.files];inp.value='';for(const f of fs){toast('Se încarcă '+f.name+'…');try{const r=await ASSETS.upload(f);if(inp.dataset.one){ta.value=r.url;const t=document.getElementById('f_titlu');if(t&&!t.value.trim())t.value=f.name.replace(/\.[^.]+$/,'');toast('Am încărcat '+f.name+'. Apasă Salvează.');continue}ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+f.name.replace(/\.[^.]+$/,'')+' | '+r.url;toast('Am încărcat '+f.name+'. Apasă Salvează.')}catch(e){toast('Nu s-a încărcat '+f.name+'. Poate e prea mare (maxim 20 MB).')}}}
+const kids=()=>[...S.copii.items].sort((a,b)=>a.nume.localeCompare(b.nume,'ro'));
+const kid=id=>S.copii.items.find(c=>c.id===id);
+const target=t=>kids().filter(c=>t==='F'?c.gen==='F':t==='M'?c.gen==='M':true);
+const TG={toti:'toți copiii',F:'fetele',M:'băieții'};
+const sig=()=>S.setari.semnatura?'\n'+S.setari.semnatura:'';
+
+function demo(){
+ const n=['Ana','Matei','Sofia','David','Ilinca','Luca','Maria','Andrei','Ioana','Tudor'];
+ S.setari=Object.assign(DEF.setari(),{clasa:'I B',scoala:'Școala ta',semnatura:'Teo',nrCopii:10,nrFete:5,obiecte:{Sport:'Trening'}});
+ S.copii.items=n.map((x,i)=>({id:'c'+i,nume:x,gen:i%2?'M':'F',parinte:'Părintele lui '+x,tel:'',zi:'',note:''}));
+ S.orar.zile={1:['CLR','MEM','MM'],2:['MEM','Sport','AVAP'],3:['CLR','Engleză','MEM'],4:['CLR','Sport','AVAP'],5:['CLR','MEM','DP']};
+ S.evenimente.items=[{id:'e1',titlu:'Serbarea de iarnă',data:add(today(),9),ora:'10:00',loc:'Sala de festivități',descriere:'Exemplu de eveniment',tinutaF:'Rochiță albă',tinutaB:'Cămașă albă',deAdus:'',planB:'',voluntariNec:2,voluntari:[],sarcini:[],colectare:''}];
+ S.colectari.items=[{id:'k1',titlu:'Exemplu: bilete la teatru',mod:'fix',pret:40,tinta:'toti',termen:add(today(),5),status:'strangem',resp:'Teo',link:'',nota:'',fond:'',copii:{c0:{p:40,ch:'ING'},c1:{p:40,ch:'Cash'}}}];
+}
+
+/* ---------- salvare (baza de date a paginii) ---------- */
+let db=null,mode='wait',ro=false,loaded=false,pend=false,UNDO=null,smp=null;
+let IMP={busy:false,res:null,err:'',txt:'',sel:{}};
+const dirty=new Set(),timers={},busy={},again={};
+const st=t=>{const q=['Salvat','Doar citire','Neconectat',''].includes(t);const el=$('#st');el.textContent=q?'':t;el.hidden=q};
+const COPY='<p class="copy">© 2026 Teodora-Ana Calcan. Toate drepturile rezervate.</p>';
+/* ---------- Demo public: o clasă inventată, fără cont și fără salvare ---------- */
+const accesCard=()=>'',wSend=()=>{},setLeg=()=>Promise.resolve();
+const PLAT='dm';let USER=null,GATE=null,CERERI=[],ACC={admini:[],parinti:[]},AUTH=null,FS=null,MYREQ=null;
+const pathOf=k=>'clasa/'+k;const gateView=()=>'',cereriCard=()=>'';
+function voteApp(d){const c=MYKID;if(!c)return;const v=VOT[d.id]=VOT[d.id]||{},i=+d.i;if(v[c]===i){delete v[c];toast('Am retras votul.')}else{v[c]=i;toast('Am înregistrat votul.')}render()}
+function demoFull(){const T=today(),D=n=>add(T,n);
+ const mon=n=>{const x=new Date(T+'T12:00:00');const w=(x.getDay()+6)%7;x.setDate(x.getDate()-w+7*n);return x.toISOString().slice(0,10)};
+ const N=[['Ana','F','Ioana Marin'],['Matei','M','Andrei Stoica'],['Bianca','F','Elena Vasile'],['Luca','M','Mihai Tudor'],['Ilinca','F','Diana Pavel'],['David','M','Raluca Ene'],['Sofia','F','Cristina Badea'],['Rareș','M','Alina Ilie'],['Maria','F','Oana Dobre'],['Eric','M','Simona Lazăr'],['Irina','F','Bogdan Rusu'],['Toma','M','Laura Pop']];
+ S.setari=Object.assign(DEF.setari(),{clasa:'a II-a A',porecla:'Bufnițele istețe',scoala:'Școala demonstrativă',invatatoare:'doamna învățătoare',semnatura:'Reprezentantul clasei',iban:'RO00 DEMO 0000 0000 0000 0000',cash:'la reprezentantul clasei',nrCopii:12,nrFete:6,obiecte:{EF:'Echipamentul de sport',AVAP:'Acuarelele și pensulele',MM:'Caietul de muzică'}});
+ S.copii.items=N.map((x,i)=>({id:'c'+(i+1),nume:x[0],gen:x[1],parinte:x[2],tel:'',zi:'',note:''}));
+ S.orar.zile={1:['CLR','MEM','MM','AVAP'],2:['CLR','MEM','Engleză','EF'],3:['CLR','MEM','DP'],4:['CLR','AVAP','EF'],5:['CLR','MEM','Religie']};
+ S.orar.exceptii=[{id:'x1',data:D(12),tip:'liber',nota:'Zi liberă pentru toți elevii.'}];
+ S.teme.items=[{id:'t1',data:D(-1),termen:D(1),materie:'MEM',tema:'Fișa cu adunări și scăderi până la 100, exercițiile 1–4.'},{id:'t2',data:D(-2),termen:D(3),materie:'CLR',tema:'Citim de două ori textul „Iarna” și scriem trei propoziții despre zăpadă.'},{id:'t3',data:D(-4),termen:D(6),materie:'AVAP',tema:'Desen: „Cum arată iarna la fereastra mea”.'}];
+ S.evenimente.items=[
+  {id:'e1',titlu:'Serbarea de iarnă',data:D(7),ora:'17:00',loc:'Sala de festivități',descriere:'Copiii prezintă poezii și colinde. Părinții sunt invitați.',tinutaF:'Rochiță albă sau bluză albă',tinutaB:'Cămașă albă și pantaloni închiși',deAdus:'Căciulița roșie de la ora de muzică',planB:'',voluntariNec:3,voluntari:['c3','c6'],sarcini:[{id:'s1',text:'Căciulița roșie',acasa:'toti',gata:false}],colectare:''},
+  {id:'e2',titlu:'Vizită la muzeu',data:D(20),ora:'09:00',loc:'Plecarea din fața școlii',descriere:'Vizită ghidată, cu întoarcere la ora 13:00.',deAdus:'Pachețel și apă',tinutaF:'',tinutaB:'',planB:'',voluntariNec:2,voluntari:[],sarcini:[],colectare:'k1'},
+  {id:'e3',titlu:'Ziua porților deschise',data:D(35),ora:'16:00',loc:'La clasă',descriere:'Părinții văd lucrările copiilor.',voluntariNec:0,voluntari:[],sarcini:[],colectare:''}];
+ const pd={};['c2','c3','c5','c6','c8','c9','c11'].forEach(id=>pd[id]={ok:true,p:35,ch:'transfer'});pd.c4={ok:true,p:35,ch:'numerar'};
+ S.colectari.items=[
+  {id:'k1',titlu:'Bilete la muzeu',mod:'fix',pret:35,tinta:'toti',status:'strangem',termen:D(5),resp:'Reprezentantul clasei',link:'',nota:'Biletul include ghidul.',fond:'',copii:pd},
+  {id:'k2',titlu:'Auxiliare pentru semestrul al II-lea',mod:'fix',pret:60,tinta:'toti',status:'strangem',termen:D(25),resp:'Reprezentantul clasei',link:'',nota:'',fond:'',copii:{c1:{ok:true,p:60,ch:'transfer'},c7:{ok:true,p:60,ch:'transfer'}}},
+  {id:'k3',titlu:'Cutia de Crăciun pentru o familie din cartier',mod:'liber',tinta:'toti',status:'strangem',termen:D(6),acasa:'da',resp:'Reprezentantul clasei',link:'',nota:'Strângem jucării, cărți și dulciuri.',fond:'',copii:{c2:{ok:true,p:50,ch:'transfer'},c9:{ok:true,p:30,ch:'numerar'}}}];
+ S.fonduri.items=[{id:'fc',nume:'Fondul clasei',nota:'Pentru ce are nevoie clasa pe parcursul anului.'}];
+ S.fonduri.miscari=[{id:'m1',fond:'fc',tip:'in',suma:1200,data:D(-80),desc:'Contribuții pentru semestrul I',cat:'contribuții'},{id:'m2',fond:'fc',tip:'out',suma:145,data:D(-70),desc:'Topuri de hârtie A4',cat:'papetărie',doc:'bon fiscal'},{id:'m3',fond:'fc',tip:'out',suma:180,data:D(-55),desc:'Toner pentru imprimantă',cat:'papetărie',doc:'factură'},{id:'m4',fond:'fc',tip:'out',suma:95,data:D(-40),desc:'Markere și bureți pentru tablă',cat:'papetărie',doc:'bon fiscal'},{id:'m5',fond:'fc',tip:'out',suma:120,data:D(-20),desc:'Saci de gunoi și șervețele',cat:'curățenie',doc:'bon fiscal'}];
+ const z={};['Spune „mulțumesc” cuiva care te-a ajutat.','Ajută la strânsul mesei.','Împrumută un creion unui coleg.','Fă un desen pentru bunici.','Ține ușa deschisă cuiva.'].forEach((t,i)=>z[D(i)]=t);
+ S.proiecte.items=[{id:'p1',tip:'zilnic',titlu:'Calendarul faptelor bune',descriere:'O faptă bună mică în fiecare zi a lunii.',docs:[],etape:[],zile:z},{id:'p2',tip:'altul',titlu:'Mini-biblioteca clasei',descriere:'Fiecare copil aduce o carte pe care o împrumută colegilor. La final de lună povestim ce am citit.',docs:[],etape:[],zile:{}}];
+ S.decizii.items=[{id:'q2',q:'Facem schimb de cărți la final de lună?',opt:['Da','Nu'],regula:'majoritate',voturi:{},manual:[4,1],data:D(-1),termen:D(4),inchisa:false},{id:'q1',q:'Unde mergem în excursia de primăvară?',opt:['Grădina Botanică','Muzeul de științe','O fermă didactică'],regula:'informativ',voturi:{},manual:[4,2,1],data:D(-2),termen:D(5),inchisa:false}];
+ S.rotatie=Object.assign(DEF.rotatie(),{titlu:'Luni dulci',perData:2,start:mon(0),nota:'Două familii aduc fructe sau o gustare pentru toată clasa.',slots:{[mon(0)]:['c4','c5'],[mon(1)]:['c1','c8'],[mon(2)]:['c2','c10'],[mon(3)]:['c6','c12']}});
+ S.liste.items=[{id:'l1',titlu:'Acordul semnat pentru vizita la muzeu',termen:D(10),tinta:'toti',ev:'e2',pr:'',nota:'Se predă doamnei învățătoare.',bifat:{c2:true,c3:true,c6:true,c9:true}}];
+ S.avizier.items=[{id:'a1',titlu:'Cum anunțăm o absență',cat:'Sănătate și absențe',text:'Scrieți doamnei învățătoare în aceeași zi, iar adeverința o aduceți în prima zi de școală.',docs:[]},{id:'a2',titlu:'Vinerea avem sport',cat:'Program și ghiozdan',text:'Echipamentul de sport vine într-un săculeț cu numele copilului.',docs:[],fix:true}];
+ S.pierdute.items=[{id:'g1',tip:'gasit',ce:'Căciulă albastră cu pompon',copil:'',det:'Este la doamna învățătoare.',data:D(-1),rez:false}];
+ S.documente.items=[{id:'d1',cat:'Școala',titlu:'Regulamentul școlii',link:'',nota:'Exemplu de document pus de reprezentant.'}];
+ VOT={q1:{c3:0,c7:1}}}
+function demoRole(r){ro=r==='p';document.body.classList.toggle('ro',ro);MYKID='c1';V.det=null;
+ try{sessionStorage.setItem('demo-rol',r)}catch(e){}
+ document.querySelectorAll('#demobar [data-rol]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rol===r)));moreUpd();render()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#demobar [data-rol]');if(b)demoRole(b.dataset.rol)});
+setTimeout(()=>{mode='local';demoFull();loaded=true;st('');let r='p';try{r=sessionStorage.getItem('demo-rol')||'p'}catch(e){}demoRole(r)},0);
+function soft(){const a=document.activeElement;if($('#sheet').classList.contains('show')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#app').contains(a))){pend=true;return}render()}
+/* EPOCH crește la fiecare intrare în cont: o salvare programată pentru alt cont sau înainte de ieșire nu se mai scrie. */
+let EPOCH=0;
+function save(k){if(mode!=='db')return;if(ro){toast('Doar citire: nu poți modifica');return}dirty.add(k);st('Se salvează…');clearTimeout(timers[k]);const ep=EPOCH;timers[k]=setTimeout(()=>flush(k,ep),600)}
+async function flush(k,ep){if(ep!==undefined&&ep!==EPOCH){dirty.delete(k);return}if(busy[k]){again[k]=true;return}busy[k]=true;
+ try{if(k==='teme'){const lim=add(today(),-150);S.teme.items=S.teme.items.filter(t=>(t.data||'')>=lim)}
+  await db.doc(pathOf(k)).set(clone(S[k]));if(!again[k])st('Salvat')}
+ catch(e){const c=e&&e.code;if(c==='permission-denied'||c==='invalid_argument'){ro=true;st('Doar citire')}else if(c==='resource-exhausted'||c==='quota_exceeded')st('Spațiul gratuit s-a umplut pe azi');else st('Nu s-a salvat. Încearcă din nou')}
+ busy[k]=false;if(again[k]){again[k]=false;flush(k,EPOCH)}else dirty.delete(k)}
+function commit(...ks){ks.forEach(save);render()}
+function withUndo(label,ks,fn){const prev={};ks.forEach(k=>prev[k]=clone(S[k]));fn();UNDO={prev};$('#toast button').style.display='';$('#tt').textContent=label;$('#toast').classList.add('show');clearTimeout(withUndo.t);withUndo.t=setTimeout(()=>{$('#toast').classList.remove('show');UNDO=null},7000);commit(...ks)}
+function toast(t){UNDO=null;$('#toast button').style.display='none';$('#tt').textContent=t;$('#toast').classList.add('show');clearTimeout(withUndo.t);withUndo.t=setTimeout(()=>$('#toast').classList.remove('show'),3500)}
+
+/* ---------- navigare ---------- */
+const I=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const IC={acasa:I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),teme:I('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>'),bani:I('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>'),evenimente:I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),clasa:I('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 15c3 0 6 1.5 6 5"/>'),mai:I('<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'),calendar:I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 14h2M14 14h2M8 17h2"/>'),decizii:I('<path d="M4 6h16M4 12h10M4 18h6"/><path d="M17 15l2 2 3-4"/>'),dulci:I('<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>'),liste:I('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),pierdute:I('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'),cadouri:I('<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M12 9v12M3 13h18M12 9C9 9 7 4 10 4s2 5 2 5 0-5 3-5 1 5-3 5"/>'),avizier:I('<path d="M12 3l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z"/>'),import:I('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'),proiecte:I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),documente:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'),sabloane:I('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z"/><path d="M16 14v6M13 17h6"/>'),notite:I('<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>'),scrie:I('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>'),primite:I('<path d="M3 7l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/>'),setari:I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')};
+const MAIN_ALL=[['acasa','Acasă'],['teme','Teme'],['bani','Bani'],['evenimente','Evenimente'],['clasa','Clasa']];let MAIN=MAIN_ALL,PROF=false;
+/* Doamna vede doar ce e util pentru ea: fără bani, sondaje și nimic despre cadouri sau surprize. */
+const HIDE_PROF=x=>!!x&&typeof x==='object'&&(x.fd===true||/cadou|felicit|surpriz/i.test(String(x.titlu||x.q||x.nume||x.text||'')));
+function profClean(k,o){if(!PROF||!o)return o;for(const f of ['items','stages','etape'])if(Array.isArray(o[f]))o[f]=o[f].filter(x=>!HIDE_PROF(x));
+ /* Bani, sondaje și listele părinților nu ajung deloc la doamna, deci nu apar nici în calendar sau pe prima pagină. */
+ if(['colectari','decizii','liste'].includes(k))o.items=[];if(k==='fonduri'){o.items=[];o.miscari=[]}
+ /* La evenimente, doamna nu vede organizarea dintre părinți: sarcini, voluntari, colectări. */
+ if(k==='evenimente')o.items=(o.items||[]).map(x=>Object.assign({},x,{sarcini:[],voluntari:[],voluntariNec:0,colectare:''}));
+ return o}
+const MORE_ALL=[['proiecte','Proiectele copiilor','all'],['calendar','Orar și calendar','all'],['decizii','Sondaje și decizii','all'],['dulci','Luni dulci','all'],['avizier','Avizier','all'],['documente','Documente','all'],['pierdute','Pierdute și găsite','all'],['scrie','Mesaj către școală','all'],['setari','Setări','all'],['notite','Notițele mele','eu'],['liste','Liste de bifat','eu'],['cadouri','Cadouri pentru doamne','eu'],['sabloane','Șabloane și documentele mele','eu'],['primite','Mesaje de la părinți','eu']];
+let MORE=MORE_ALL;const moreUpd=()=>{MAIN=MAIN_ALL.filter(([k])=>!(PROF&&k==='bani'));MORE=MORE_ALL.filter(([k,,g])=>!(g==='eu'&&ro)&&!((k==='scrie'||k==='primite')&&PLAT!=='fb')&&!(PLAT==='dm'&&['cadouri','primite','sabloane'].includes(k))&&!(PROF&&(k==='decizii'||k==='scrie')))};
+let V={det:null,sub:'col',tday:null,fond:'all'};
+const tab=()=>{const h=location.hash.slice(1);return [...MAIN,...MORE,['mai'],...(smp&&!ro?[['import']]:[])].some(t=>t[0]===h)?h:'acasa'};
+function nav(){const t=tab(),inMore=MORE.some(m=>m[0]===t)||t==='mai'||t==='import';
+ $('#nav').innerHTML=MAIN.map(([k,l])=>`<a href="#${k}" class="${k===t?'on':''}">${IC[k]}<span>${l}</span></a>`).join('')+
+ `<a href="#mai" class="mob ${inMore?'on':''}">${IC.mai}<span>Mai mult</span></a>`+MORE.map(([k,l,g],i)=>(g==='eu'&&(i===0||MORE[i-1][2]!=='eu')?'<span class="side grp">Doar pentru mine</span>':'')+`<a href="#${k}" class="side ${k===t||(k==='notite'&&t==='import')?'on':''}">${IC[k]||IC.avizier}<span>${l}</span></a>`).join('')}
+
+/* ---------- formulare și mesaje ---------- */
+let F=null;
+function form(title,fields,val,onSave,extra=''){F={fields,onSave};
+ $('#panel').innerHTML=`<h2>${esc(title)}</h2><form id="ff">${fields.map(f=>fieldHtml(f,val?val[f.k]:f.def)).join('')}${extra}<p class="pin err" id="ferr" style="color:var(--red);font-weight:700"></p><div class="btns"><button class="pri">Salvează</button><button type="button" data-a="shut">Renunță</button></div></form>`;
+ openSheet();$('#ff').onsubmit=e=>{e.preventDefault();const v={};F.fields.forEach(f=>{const el=$('#ff [name="'+f.k+'"]');if(!el)return;v[f.k]=f.t==='check'?el.checked:f.t==='number'?(el.value===''?null:+el.value):el.value.trim()});
+  for(const f of F.fields)if(f.req&&(v[f.k]===''||v[f.k]==null)){$('#ferr').textContent='Completează: '+f.l;return}
+  const err=F.onSave(v);if(err){$('#ferr').textContent=err;return}shut()};
+ const first=$('#ff input,#ff textarea');if(first&&window.innerWidth>700)first.focus()}
+function fieldHtml(f,v){const id='f_'+f.k,ph=f.ph?` placeholder="${esc(f.ph)}"`:'';v=v??'';
+ if(f.t==='check')return `<label class="chk"><input type="checkbox" name="${f.k}" ${v?'checked':''}> ${esc(f.l)}</label>`;
+ const lab=`<label class="f" for="${id}">${esc(f.l)}</label>`;
+ if(f.t==='area')return lab+`<textarea id="${id}" name="${f.k}"${ph}>${esc(v)}</textarea>`+((f.k==='docs'||f.k==='cantece')&&ASSETS?`<label class="btn sm up"><input type="file" data-up="${id}" ${f.k==='cantece'?'accept="audio/*,video/*"':''} hidden multiple>Încarcă din telefon sau calculator</label>`:'');
+ if(f.t==='select')return lab+`<select id="${id}" name="${f.k}">${f.o.map(o=>`<option value="${esc(o[0])}" ${String(o[0])===String(v)?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+ return lab+`<input id="${id}" name="${f.k}" type="${f.t||'text'}" value="${esc(v)}"${ph}${f.t==='number'?' step="any"':''}>`+(f.up&&ASSETS?`<label class="btn sm up"><input type="file" data-up="${id}" data-one="1" hidden>Sau încarcă fișierul</label>`:'')}
+let M=null;
+function compose(title,gen,opt={}){M={title,gen,opt,flag:false};drawMsg()}
+function drawMsg(){const m=M.gen(M.flag),ppl=M.opt.people?M.opt.people():[];
+ $('#panel').innerHTML=`<h2>${esc(M.title)}</h2><p class="mute">Textul e gata de trimis pe grup. Îl poți modifica înainte.</p>
+ ${M.opt.toggle?`<label class="chk"><input type="checkbox" id="mflag" ${M.flag?'checked':''}> ${esc(M.opt.toggle)}</label>`:''}
+ <textarea class="msg" id="msg">${esc(m)}</textarea>
+ <div class="btns"><button class="pri" data-a="copy">Copiază</button><a class="btn say" id="wal" href="${esc(wa('',m))}" target="_blank" rel="noopener">Deschide WhatsApp</a><button data-a="shut">Închide</button></div>
+ ${ppl.length?`<h3 style="margin-top:16px">Sau scrie-le în privat (${ppl.length})</h3>${ppl.map(p=>{const k2=ct(p.c),ph=[[p.c.parinte,k2.tel],[p.c.parinte2,k2.tel2]].filter(x=>x[1]);return `<div class="row"><span><b>${esc(p.c.parinte||p.c.nume)}</b> <span class="mute">${esc([p.c.parinte?nm(p.c):'',p.c.parinte2].filter(Boolean).join(' · '))}</span></span><span class="r">${ph.length?ph.map(x=>`<a class="btn sm" href="${esc(wa(x[1],p.text))}" target="_blank" rel="noopener">${ph.length>1?esc(x[0]||'Trimite'):'Trimite'}</a>`).join(''):'<span class="mute">fără telefon</span>'}</span></div>`}).join('')}`:''}`;
+ openSheet();const ta=$('#msg');ta.oninput=()=>{$('#wal').href=wa('',ta.value)};const mf=$('#mflag');if(mf)mf.onchange=()=>{M.flag=mf.checked;drawMsg()}}
+function openSheet(){$('#sheet').classList.add('show')}
+function shut(){$('#sheet').classList.remove('show');F=null;M=null;if(pend){pend=false;render()}}
+function copyText(t,b){const ok=()=>{const o=b.textContent;b.textContent='Copiat';setTimeout(()=>b.textContent=o,1500)};try{navigator.clipboard.writeText(t).then(ok).catch(()=>{const ta=$('#msg');if(ta){ta.select();try{document.execCommand('copy');ok()}catch(e){}}})}catch(e){}}
+function delBtn(k,id,extra=''){return `<button class="del sm" data-a="del" data-k="${k}" data-id="${id}" ${extra}>Șterge</button>`}
+
+/* ---------- logica zilelor de școală ---------- */
+function exc(s){return S.orar.exceptii.find(e=>e.data===s||(e.pana&&e.data<=s&&s<=e.pana))}
+function isSchool(s){const w=dow(s);if(w>5)return false;const e=exc(s);return !(e&&(e.tip==='liber'||e.tip==='vacanta'))}
+function nextSchool(s){let d=add(s,1);for(let i=0;i<40&&!isSchool(d);i++)d=add(d,1);return d}
+function subjects(s){const e=exc(s);if(e&&e.tip==='orar'&&e.orar)return e.orar.split(',').map(x=>x.trim()).filter(Boolean);return S.orar.zile[dow(s)]||[]}
+function pack(s){const out=[],seen=new Set();
+ subjects(s).forEach(x=>{const o=S.setari.obiecte[x]||S.setari.obiecte[baseSubj(x)];if(o&&!seen.has(o)){seen.add(o);out.push({t:o,src:baseSubj(x)})}});
+ S.teme.items.filter(t=>(t.termen||nextSchool(t.data))===s&&t.deAdus).forEach(t=>out.push({t:t.deAdus,src:t.materie}));
+ S.evenimente.items.filter(e=>e.data===s&&e.deAdus).forEach(e=>out.push({t:e.deAdus,src:e.titlu}));
+ return out}
+function dueTeme(s){return S.teme.items.filter(t=>(t.termen||nextSchool(t.data))===s&&t.tema)}
+function mondays(){const r=S.rotatie;if(Array.isArray(r.zile)&&r.zile.length)return r.zile.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();if(!r.start)return [];let d=r.start;while(dow(d)!==1)d=add(d,1);const end=S.setari.sfarsitAn||add(today(),200);const out=[];for(let i=0;i<60&&d<=end;i++){if(isSchool(d))out.push(d);d=add(d,7)}return out}
+
+/* ---------- calcule bani ---------- */
+const sold=id=>S.fonduri.miscari.filter(m=>m.fond===id).reduce((s,m)=>s+(m.tip==='in'?1:-1)*(+m.suma||0),0);
+function colStats(k){if(k.mod==='liber'){const P=Object.values((S.eu.contrib||{})[k.id]||{}),t=(k.contributii||[]).reduce((s,c)=>s+(+c.suma||0),0)+P.reduce((s,x)=>s+(+x.p||0),0);return {strans:t,total:null,platit:(k.contributii||[]).length+P.length,n:null}}
+ const ks=target(k.tinta).filter(c=>!(k.copii[c.id]||{}).nu);let tot=0,str=0,pl=0;
+ ks.forEach(c=>{const x=k.copii[c.id]||{};if(!picked(k,x))return;tot+=due(k,c);str+=+x.p||0;if(x.ok)pl++});
+ const n=ks.filter(c=>picked(k,k.copii[c.id]||{})).length;return {strans:str,total:tot,platit:pl,n}}
+const STAT=[['strangem','Strângem banii'],['comandat','Comandat'],['curier','La curier'],['primit','Primit'],['impartit','Împărțit'],['incheiat','Încheiat']];
+const statName=s=>(STAT.find(x=>x[0]===s)||[,s])[1];
+const vars=k=>String(k.variante||'').split('\n').map(r=>{const i=r.lastIndexOf('=');return i>0?{n:r.slice(0,i).trim(),p:+r.slice(i+1).replace(',','.').replace(/[^\d.]/g,'')||0}:null}).filter(Boolean);
+const due=(k,c)=>{const x=k.copii[c.id]||{};if(k.mod==='var'){const v=vars(k)[x.v];return v?v.p:0}return k.mod==='cant'?(+x.q||0)*(+k.pret||0):(+k.pret||0)};
+const picked=(k,x)=>k.mod==='cant'?!!x.q:k.mod==='var'?x.v!=null&&x.v!=='':true;
+
+/* ---------- mesaje ---------- */
+function msgMaine(){const s=nextSchool(today()),sub=subjects(s),p=pack(s),tm=dueTeme(s),ev=S.evenimente.items.filter(e=>e.data===s),e=exc(s);
+ let m=`*Pentru ${fmt(s)}*\n`;if(e&&e.nota)m+=`\n${e.nota}\n`;
+ if(sub.length)m+=`\n*Orar:* ${sub.join(', ')}\n`;
+ if(p.length)m+=`\n*De pus în ghiozdan:*\n`+p.map(x=>'• '+x.t).join('\n')+'\n';
+ if(tm.length)m+=`\n*Teme de predat:*\n`+tm.map(t=>`• ${t.materie}: ${t.tema}`).join('\n')+'\n';
+ projRange(s).forEach(x=>{m+=`\n*${x.p.titlu}${x.lbl?', '+x.lbl.slice(0,-2):''}:* ${x.t}\n`});
+ ev.forEach(x=>{m+=`\n*${x.titlu}*${x.ora?', '+x.ora:''}${x.loc?', '+x.loc:''}\n`;if(x.tinutaF)m+=`Fete: ${x.tinutaF}\n`;if(x.tinutaB)m+=`Băieți: ${x.tinutaB}\n`});
+ return m+sig()}
+function msgZi(s){const it=S.teme.items.filter(t=>t.data===s);let m=`*Ce s-a lucrat ${fmt(s)}*\n`;
+ it.forEach(t=>{m+=`\n*${t.materie}*`;if(t.lucrat)m+=`\nLa clasă: ${t.lucrat}`;if(t.tema)m+=`\nTemă: ${t.tema}${t.termen?' (pentru '+fmt(t.termen)+')':''}`;if(t.deAdus)m+=`\nDe adus: ${t.deAdus}`;m+='\n'});
+ return m+(it.length?'':'\nÎncă nu e nimic notat.\n')+sig()}
+function msgAbsent(a,b){const it=S.teme.items.filter(t=>t.data>=a&&t.data<=b).sort((x,y)=>x.data.localeCompare(y.data));let m=`*Ce s-a lucrat între ${fmt(a)} și ${fmt(b)}*\n`;let last='';
+ it.forEach(t=>{if(t.data!==last){m+=`\n_${fmt(t.data)}_\n`;last=t.data}m+=`• ${t.materie}: ${t.lucrat||'—'}${t.tema?' | Temă: '+t.tema:''}\n`});return m+(it.length?'':'\nNu e nimic notat pentru zilele astea.\n')}
+function msgEv(e){let m=`*${e.titlu}*\n${fmt(e.data)}${e.ora?', '+e.ora:''}${e.loc?'\nLoc: '+e.loc:''}\n`;if(e.descriere)m+=`\n${e.descriere}\n`;
+ if(e.tinutaF||e.tinutaB)m+=`\n*Ținută*${e.tinutaF?'\nFete: '+e.tinutaF:''}${e.tinutaB?'\nBăieți: '+e.tinutaB:''}\n`;if(e.deAdus)m+=`\n*De adus:* ${e.deAdus}\n`;if(e.planB)m+=`\n*Dacă plouă:* ${e.planB}\n`;if((e.cantece||[]).length)m+=`\n*Cântecele de învățat:*\n`+e.cantece.map(c=>`• ${c.n}: ${c.u}`).join('\n')+'\n';return m+sig()}
+function msgVol(e){const lipsa=Math.max(0,(+e.voluntariNec||0)-e.voluntari.length);return `Dragi părinți, pentru *${e.titlu}* (${fmt(e.data)}) avem nevoie de ${lipsa||'câțiva'} ${lipsa===1?'părinte':'părinți'} care să ne ajute${e.sarcini.length?':\n'+e.sarcini.filter(s=>!s.gata&&!s.cine).map(s=>'• '+s.text).join('\n'):'.'}${e.voluntari.length?'\n\nS-au oferit deja: '+e.voluntari.join(', ')+'. Mulțumim!':''}\n\nCine poate, să scrie aici.${sig()}`}
+function payInfo(){const s=S.setari;let m='';if(s.iban)m+=`\nCont: ${s.iban}${s.semnatura?' ('+s.semnatura+')':''}`;if(s.revolut)m+=`\nRevolut: ${s.revolut}`;if(s.cash)m+=`\n${s.cash}`;return m?m+'\nVă rog să treceți la detalii pentru ce e plata și numele copilului.':''}
+function msgCol(k,kind,names){const st=colStats(k),ks=target(k.tinta);
+ if(kind==='anunt'){let m=`*${k.titlu}*\n`;if(k.mod==='liber')m+=`\nContribuția e opțională, fiecare cât consideră.`;else if(k.mod==='cant')m+=`\nPreț: ${lei(k.pret)} bucata. Scrieți aici câte bucăți doriți pentru copil.`;else if(k.mod==='var')m+=`\n`+vars(k).map((v,i)=>`${i+1}. ${v.n}: ${lei(v.p)}`).join('\n')+`\nScrieți aici ce variantă alegeți pentru copil.`;else if(+k.pret)m+=`\nSuma: ${lei(k.pret)} de copil${k.tinta!=='toti'?' (pentru '+TG[k.tinta]+')':''}.`;
+  if(k.termen)m+=`\nPână pe ${fmt(k.termen)}.`;if(k.nota)m+=`\n${k.nota}`;if(k.link)m+=`\n${k.link}`;return m+'\n'+payInfo()+sig()}
+ if(kind==='remind'){const rest=ks.filter(c=>{const x=k.copii[c.id]||{};return !x.nu&&!x.ok&&picked(k,x)});
+  let m=`Bună ziua! Pentru *${k.titlu}* au plătit până acum ${st.platit} din ${st.n}.`;if(names&&rest.length)m+=`\nMai așteptăm de la: ${rest.map(c=>c.nume).join(', ')}.`;if(k.termen)m+=`\nTermenul e ${fmt(k.termen)}.`;return m+'\n'+payInfo()+'\nMulțumesc!'+sig()}
+ if(kind==='lista'){let m=`*${k.titlu}: lista încasărilor*\nVă rog să verificați. Dacă ați plătit și nu vă găsiți, scrieți-mi.\n\n`;
+  ks.forEach(c=>{const x=k.copii[c.id]||{};if(x.nu){m+=`– ${c.nume}: nu participă\n`;return}if(!picked(k,x))return;m+=`${x.ok?'✅':'⏳'} ${c.nume}${k.mod==='cant'?' ('+x.q+' buc)':k.mod==='var'?' ('+(vars(k)[x.v]||{}).n+')':''}${x.p?': '+lei(x.p):''}\n`});
+  return m+`\nTotal strâns: ${lei(st.strans)}${st.total?' din '+lei(st.total):''}${sig()}`}
+ if(kind==='status')return `*${k.titlu}*: ${statName(k.status).toLowerCase()}.${k.nota?'\n'+k.nota:''}${sig()}`;
+ if(kind==='multumire')return `Mulțumesc tuturor pentru *${k.titlu}*! Am strâns ${lei(st.strans)}.${k.mod!=='liber'?' Au contribuit '+st.platit+' familii.':''}${sig()}`;
+ return ''}
+/* Toate plățile încă deschise, adunate pe copil: un singur mesaj pentru fiecare familie. */
+const openCol=k=>k.status!=='incheiat'&&k.mod!=='liber';
+function unpaidAll(){const m=new Map();S.colectari.items.filter(openCol).forEach(k=>target(k.tinta).forEach(c=>{const x=k.copii[c.id]||{};if(x.nu||x.ok)return;if(!m.has(c.id))m.set(c.id,{c,it:[]});m.get(c.id).it.push({k,d:picked(k,x)?due(k,c):0,alege:!picked(k,x)})}));return [...m.values()].sort((a,b)=>pnm(a.c).localeCompare(pnm(b.c),'ro'))}
+function msgPrivAll(c,it){const tot=it.reduce((s,i)=>s+(i.d||0),0);return `Bună ziua! Vă reamintesc cu drag ce mai este de plătit pentru ${c.nume}:\n${it.map(i=>`• ${i.k.titlu}: ${i.alege?(i.k.mod==='var'?'alegeți varianta ('+vars(i.k).map(v=>v.n+' = '+lei(v.p)).join(', ')+')':'spuneți câte bucăți'+(i.k.pret?' ('+lei(i.k.pret)+' bucata)':'')):i.d?lei(i.d):'suma se anunță'}${i.k.termen&&i.k.termen>=today()?', până pe '+fmt(i.k.termen):''}`).join('\n')}${it.length>1&&tot?`\n*Total: ${lei(tot)}*`:''}${payInfo()}\nMulțumesc!${sig()}`}
+function msgGroupAll(){const ks=S.colectari.items.filter(k=>openCol(k)&&target(k.tinta).some(c=>{const x=k.copii[c.id]||{};return !x.nu&&!x.ok}));return `Bună ziua! O reamintire scurtă pentru plățile în curs:\n${ks.map(k=>`• ${k.titlu}${k.pret&&k.mod==='fix'?': '+lei(k.pret):''}${k.termen&&k.termen>=today()?', până pe '+fmt(k.termen):''}`).join('\n')}\nCine n-a apucat încă, vă rog să trimiteți plata.${payInfo()}\nMulțumesc!${sig()}`}
+function msgPriv(k,c){return `Bună ziua! Vă reamintesc cu drag de *${k.titlu}*: ${due(k,c)?lei(due(k,c))+' pentru ':'pentru '}${c.nume}${k.termen?', până pe '+fmt(k.termen):''}.${payInfo()}\nMulțumesc!${sig()}`}
+function msgFond(id,from){const f=S.fonduri.items.find(x=>x.id===id),mv=S.fonduri.miscari.filter(m=>m.fond===id&&m.data>=from).sort((a,b)=>a.data.localeCompare(b.data));
+ const inn=mv.filter(m=>m.tip==='in').reduce((s,m)=>s+(+m.suma||0),0),out=mv.filter(m=>m.tip==='out').reduce((s,m)=>s+(+m.suma||0),0);
+ let m=`*${f.nume}: situația banilor*\nDe la ${fmt(from)} până azi\n`;if(mv.filter(x=>x.tip==='in').length)m+=`\n*Intrări (${lei(inn)})*\n`+mv.filter(x=>x.tip==='in').map(x=>`• ${x.desc}: ${lei(x.suma)}`).join('\n')+'\n';
+ if(mv.filter(x=>x.tip==='out').length)m+=`\n*Cheltuieli (${lei(out)})*\n`+mv.filter(x=>x.tip==='out').map(x=>`• ${x.desc}: ${lei(x.suma)}${x.doc?' ('+x.doc+')':''}`).join('\n')+'\n';
+ return m+`\n*Sold: ${lei(sold(id))}*\nBonurile sunt la mine, le trimit oricui dorește să le vadă.${sig()}`}
+function msgDec(d,kind){if(kind==='vot')return `*Sondaj: ${d.q}*\nRăspundeți aici cu cifra:\n${d.opt.map((o,i)=>(i+1)+'. '+o).join('\n')}${d.regula==='unanimitate'?'\n\nPentru că e vorba de banii tuturor, avem nevoie de acordul fiecărei familii.':''}${d.termen?'\nAștept răspunsuri până pe '+fmt(d.termen)+'.':''}${sig()}`;
+ const r=decRes(d);if(kind==='lipsa'){const vv=allVotes(d),miss=kids().filter(c=>vv[c.id]==null);return `Pentru sondajul „${d.q}” mai așteptăm răspunsul de la: ${miss.map(c=>nm(c)).join(', ')}.\nRăspundeți cu cifra: ${d.opt.map((o,i)=>(i+1)+'. '+o).join('; ')}. Mulțumesc!${sig()}`}
+ return `*Rezultat: ${d.q}*\n${d.opt.map((o,i)=>`${o}: ${r.c[i]}`).join('\n')}\n\n${r.verdict}.${d.nota?'\n'+d.nota:''}${sig()}`}
+function msgDulci(s){const r=S.rotatie,who=(r.slots[s]||[]).map(id=>kid(id)).filter(Boolean);return who.length?`*${r.titlu}, ${fmt(s)}*\nAduc ceva dulce: ${who.map(c=>c.nume).join(' și ')}. Mulțumim!${sig()}`:`*${r.titlu}, ${fmt(s)}*\nÎncă nu s-a înscris nimeni. Cine poate aduce ceva dulce pentru clasă?${sig()}`}
+function msgLista(l,names){const ks=target(l.tinta),miss=ks.filter(c=>!l.bifat[c.id]);return `*${l.titlu}*\nAu trimis ${ks.length-miss.length} din ${ks.length}.${l.termen?' Termen: '+fmt(l.termen)+'.':''}${names&&miss.length?'\nMai așteptăm de la: '+miss.map(c=>nm(c)).join(', ')+'.':''}${l.nota?'\n'+l.nota:''}${sig()}`}
+function msgSapt(){const t=today(),end=add(t,10),ev=S.evenimente.items.filter(e=>e.data&&e.data>=t&&e.data<=end).sort((a,b)=>a.data.localeCompare(b.data));
+ const cols=S.colectari.items.filter(k=>k.status!=='incheiat'),dec=S.decizii.items.filter(d=>!d.inchisa),ls=S.liste.items.filter(l=>!l.termen||l.termen>=t),fx=S.avizier.items.filter(a=>a.fix&&a.id!=='a1'),lib=S.orar.exceptii.filter(e=>e.data>=t&&e.data<=end);
+ let m=`*Clasa ${S.setari.clasa}: ce urmează*\n`;
+ if(ev.length)m+=`\n*Evenimente*\n`+ev.map(e=>`• ${fmtS(e.data)}: ${e.titlu}${e.ora?', '+e.ora:''}`).join('\n')+'\n';
+ if(lib.length)m+=`\n*Program schimbat*\n`+lib.map(e=>`• ${fmtS(e.data)}${e.pana?' – '+fmtS(e.pana):''}: ${e.nota||excName(e.tip)}`).join('\n')+'\n';
+ if(cols.length)m+=`\n*Bani*\n`+cols.map(k=>{const s=colStats(k);return `• ${k.titlu}: ${k.mod==='liber'?'contribuție opțională':s.platit+' din '+s.n+' au plătit'}${k.termen?', până pe '+fmtS(k.termen):''}`}).join('\n')+'\n';
+ if(dec.length)m+=`\n*Sondaje deschise*\n`+dec.map(d=>`• ${d.q}`).join('\n')+'\n';
+ if(ls.length)m+=`\n*De trimis*\n`+ls.map(l=>`• ${l.titlu}${l.termen?' (până pe '+fmtS(l.termen)+')':''}`).join('\n')+'\n';
+ const md=mondays().find(d=>d>=t);if(md)m+=`\n*${S.rotatie.titlu}* (${fmtS(md)}): ${(S.rotatie.slots[md]||[]).map(id=>kid(id)?.nume).filter(Boolean).join(' și ')||'caut voluntari'}\n`;
+ return m+sig()}
+const EXC=[['liber','Zi liberă'],['vacanta','Vacanță'],['altfel','Școala altfel'],['verde','Săptămâna verde'],['scurt','Program scurtat'],['orar','Orar schimbat'],['info','Altă informație']];
+const excName=t=>(EXC.find(x=>x[0]===t)||[,t])[1];
+
+/* ---------- decizii ---------- */
+function decRes(d){const n=Math.max(S.copii.items.length,+S.setari.nrCopii||0),v=Object.values(allVotes(d));const c=d.opt.map((_,i)=>v.filter(x=>x===i).length+(+((d.manual||[])[i])||0));const tot=c.reduce((a,b)=>a+b,0);
+ let verdict;if(d.regula==='informativ')verdict='Sondaj informativ';else if(d.regula==='unanimitate')verdict=c[0]>=n&&n>0?'Aprobat de toți':(tot>c[0]?'Nu avem acordul tuturor':'Încă nu au votat toți ('+c[0]+' din '+n+')');else verdict=c[0]>n/2?'Aprobat cu majoritate':(tot-c[0]>=n/2?'Respins':'Încă nu avem majoritate');
+ return {c,tot,verdict,n}}
+
+/* ---------- ecrane ---------- */
+const V_={};
+V_.acasa=()=>{if(loaded&&!S.copii.items.length&&mode==='db')return onboarding();
+ const t=today(),s=nextSchool(t),sub=subjects(s),p=pack(s),tm=dueTeme(s),evm=S.evenimente.items.filter(e=>e.data===s),e=exc(s);
+ const ev=S.evenimente.items.filter(x=>x.data&&x.data>=t&&x.data!==s).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,3),fx=S.avizier.items.filter(a=>a.fix&&a.cat!=='Bani și plăți').sort((a,b)=>(/prescurt/i.test(a.titlu)?1:0)-(/prescurt/i.test(b.titlu)?1:0));
+ let h=(!ro&&CERERI.length?`<div class="warn"><b>${CERERI.length===1?'O cerere nouă':CERERI.length+' cereri noi'} de acces</b><button class="pri sm" data-a="go-setari">Vezi</button></div>`:'')+`<div class="card hero"><div class="between"><h2 style="margin:0">${zile(s)===1?'Mâine':'Următoarea zi de școală'}: ${esc(fmt(s))}</h2><span class="pill">${esc(cand(s))}</span></div>
+ ${e&&e.nota?`<p style="margin:8px 0 0"><b>${esc(excName(e.tip))}:</b> ${esc(e.nota)}</p>`:''}
+ <div class="subj">${sub.map(x=>`<span>${esc(x)}</span>`).join('')||'<span>Orarul nu e completat</span>'}</div>
+ ${p.length?`<p style="margin:8px 0 2px"><b>În ghiozdan:</b></p>${p.map(x=>`<div class="small">• ${esc(x.t)} <span class="mute">(${esc(x.src)})</span></div>`).join('')}`:''}
+ ${tm.length?`<p style="margin:8px 0 2px"><b>Teme de predat:</b></p>${tm.map(x=>`<div class="small">• ${esc(x.materie)}: ${esc(x.tema)}</div>`).join('')}`:''}
+ ${projRange(s).map(x=>`<p style="margin:8px 0 0"><b>${esc(x.p.titlu)}${x.lbl?', '+esc(x.lbl.slice(0,-2)):''}:</b> ${esc(x.t)}</p>`).join('')}
+ ${evm.map(x=>`<p style="margin:8px 0 0"><b>${esc(x.titlu)}</b>${x.tinutaF?`<br><span class="small">Fete: ${esc(x.tinutaF)}</span>`:''}${x.tinutaB?`<br><span class="small">Băieți: ${esc(x.tinutaB)}</span>`:''}</p>`).join('')}
+ ${p.length?`<p class="small" style="margin:10px 0 0;opacity:.85">Faceți ghiozdanul împreună: copilul pune, adultul verifică.</p>`:''}
+ ${ro?'':`<div class="btns"><button class="say" data-a="m-maine">Trimite pe grup</button><button class="btn onblue" data-a="teme-add">Notează o temă</button></div>`}</div>`;
+ h+=myCard();
+ h+=`<div class="card"><div class="between"><h3>Urmează</h3><a class="btn ghost sm" href="#evenimente">Toate</a></div>${ev.map(evRow).join('')||'<p class="empty">Nimic programat.</p>'}</div>`;
+ if(!ro)h+=todoCard();
+ if(fx.length)h+=`<div class="card"><h3>De știut</h3>${fx.map(a=>`<div class="row" style="display:block"><b>${esc(a.titlu)}</b><div class="small" style="white-space:pre-line">${esc(a.text)}</div></div>`).join('')}</div>`;
+ return h};
+const SAR_HOME=[['','Doar în eveniment'],['eu','Pe prima pagină: la mine'],['toti','Pe prima pagină: la toți']];
+function todoCard(){const t=today(),out=[];
+ S.evenimente.items.filter(e=>!e.data||e.data>=t).forEach(e=>(e.sarcini||[]).forEach(s=>{if((s.acasa==='eu'||s.acasa==='toti')&&!s.gata)out.push({d:e.data||'9999',t:s.text,s:e.titlu+(e.data?', '+cand(e.data):''),x:`data-a="ev-open" data-id="${e.id}"`,h:'#evenimente'})}));
+ S.liste.items.filter(l=>!l.termen||l.termen>=t).forEach(l=>{const ks=target(l.tinta),d=ks.filter(c=>l.bifat[c.id]).length;if(d<ks.length)out.push({t:l.titlu,s:d+' din '+ks.length+(l.termen?', '+cand(l.termen):''),h:'#liste'})});
+ const md=mondays().find(d=>d>=t);if(md&&!(S.rotatie.slots[md]||[]).length)out.push({t:S.rotatie.titlu+', '+fmtS(md),s:'nu s-a înscris nimeni',h:'#dulci'});
+ const nm2=MESAJE.filter(m=>!m.gata).length;if(nm2)out.push({t:'Mesaje de la părinți',s:nm2===1?'unul nou':nm2+' noi',h:'#primite'});
+ const nn=S.eu.notite.filter(n=>!n.gata).length;if(nn)out.push({t:'Notițe de rezolvat',s:String(nn),h:'#notite'});
+ return out.length?`<div class="card"><h3>De făcut</h3>${out.map(o=>`<a class="row link" href="${o.h}" ${o.x||''}><b>${esc(o.t)}</b><span class="r small">${esc(o.s)}</span></a>`).join('')}</div>`:''}
+/* ---------- „Pentru copilul meu” ---------- */
+let MYKID=(()=>{try{return localStorage.getItem('clasa-copil')||''}catch(e){return ''}})();
+function setMy(v){if(LOCK())return;MYKID=v;try{localStorage.setItem('clasa-copil',v)}catch(e){}render()}
+function zilunga(x){const d=D(x);return d.toLocaleDateString('ro-RO',{weekday:'long'})+', '+d.getDate()+' '+d.toLocaleDateString('ro-RO',{month:'short'}).replace('.','')}
+function mine(c){const t=today(),out=[];
+ S.colectari.items.filter(k=>k.status!=='incheiat'&&k.mod!=='liber'&&target(k.tinta).some(x=>x.id===c.id)).forEach(k=>{const x=k.copii[c.id]||{};if(x.nu)return;const d=due(k,c);
+  out.push(x.ok?{ok:1,t:k.titlu,s:'plătit'+(x.p?', '+lei(x.p):'')}:{d:k.termen||'',t:k.titlu,s:(d?lei(d):k.mod==='var'?'alegi varianta':k.mod==='cant'?'spui câte bucăți':'suma se anunță')+(k.termen?', '+cand(k.termen):''),id:k.id})});
+ S.colectari.items.filter(k=>k.mod==='liber'&&k.acasa==='da'&&k.status!=='incheiat'&&(!k.termen||k.termen>=t)&&target(k.tinta).some(x=>x.id===c.id)).forEach(k=>out.push({d:k.termen||'',t:k.titlu,s:'opțional, cât doriți'+(k.termen?', până pe '+fmtS(k.termen):''),id:k.id}));
+ S.liste.items.filter(l=>!l.ascuns&&(!l.termen||l.termen>=t)&&target(l.tinta).some(x=>x.id===c.id)).forEach(l=>out.push(l.bifat[c.id]?{ok:1,t:l.titlu,s:'predat'}:{d:l.termen||'',t:l.titlu,s:l.termen?'de predat '+cand(l.termen):'de predat',pr:S.proiecte.items.some(x=>x.id===l.pr)?l.pr:''}));
+ const md=mondays().find(d=>d>=t&&(S.rotatie.slots[d]||[]).includes(c.id));if(md)out.push({d:md,t:S.rotatie.titlu,s:fmtS(md)+', '+cand(md)});
+ S.evenimente.items.filter(e=>e.data&&e.data>=t).forEach(e=>(e.sarcini||[]).forEach(s=>{if(s.acasa==='toti'&&!s.gata)out.push({d:e.data,t:s.text,s:'la '+e.titlu+', '+cand(e.data),ev:e.id})}));
+ return out}
+function myCard(){const ks=kids();if(!ks.length||PROF)return '';
+ if(!MYKID||!kid(MYKID))return LOCK()?'':`<div class="card mine"><h3>Al cui părinte ești?</h3><p class="mute">Alege copilul și vezi aici doar ce te privește: ce ai de plătit, ce ai de predat și când ai Luni dulci.</p><select id="mykid" aria-label="Copilul tău"><option value="">Alege copilul</option>${ks.map(c=>`<option value="${c.id}">${esc(nm(c))}</option>`).join('')}</select></div>`;
+ const c=kid(MYKID),it=mine(c),todo=it.filter(i=>!i.ok).sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')),done=it.filter(i=>i.ok);
+ return `<div class="card mine"><div class="between"><h3>Pentru ${esc(c.nume)}</h3>${ro&&(PLAT==='fb'||PLAT==='dm')?'':'<button class="ghost sm pub" data-a="my-change">Alt copil</button>'}</div>
+ ${todo.map(i=>`<div class="row"><span>${i.id?`<a href="#bani" data-a="col-open" data-id="${i.id}" style="color:inherit;font-weight:800">${esc(i.t)}</a>`:i.pr?`<a href="#proiecte" data-a="proj-open" data-id="${i.pr}" class="pub" style="color:inherit;font-weight:800">${esc(i.t)}</a>`:i.ev?`<a href="#evenimente" data-a="ev-open" data-id="${i.ev}" class="pub" style="color:inherit;font-weight:800">${esc(i.t)}</a>`:`<b>${esc(i.t)}</b>`}</span><span class="r small">${esc(i.s)}</span></div>`).join('')||'<p class="empty">Nimic de plătit sau de predat acum.</p>'}
+ ${done.length?`<div class="small mute" style="margin-top:8px">Gata: ${done.map(i=>esc(i.t)).join(', ')}</div>`:''}<div class="btns" style="margin-top:8px"><a class="btn ghost sm" href="#teme">A lipsit? Cere tema pe grup</a></div></div>`}
+function onboarding(){return `<h2>Bun venit în caietul clasei</h2><div class="card"><p>Baza de date e goală. Începe cu lista copiilor, apoi orarul.</p><div class="btns"><a class="btn pri" href="#clasa">Adaugă copiii</a><a class="btn" href="#calendar">Completează orarul</a><a class="btn" href="#setari">Setări</a></div></div>`}
+function evRow(e){const d=e.data?D(e.data):null;return `<div class="day"><div class="dd">${d?d.getDate():'?'}<small>${d?esc(d.toLocaleDateString('ro-RO',{month:'short'})):'se anunță'}</small></div><div><a href="#evenimente" data-a="ev-open" data-id="${e.id}" style="color:inherit"><b>${esc(e.titlu)}</b></a><div class="mute">${[e.ora,e.loc,e.data?cand(e.data):''].filter(Boolean).map(esc).join(' · ')}</div></div></div>`}
+function birthdays(n){const t=today(),y=+t.slice(0,4),out=[];S.copii.items.forEach(c=>{if(!c.zi)return;for(const yy of [y,y+1]){const d=yy+c.zi.slice(4);const z=zile(d);if(z>=0&&z<=n){out.push({c,d});break}}});return out.sort((a,b)=>a.d.localeCompare(b.d))}
+function occasions(n){const t=today(),y=+t.slice(0,4),out=[];const push=(md,txt)=>{for(const yy of [y,y+1]){const d=yy+'-'+md,z=zile(d);if(z>=0&&z<=n){out.push({d,t:txt});break}}};
+ S.cadouri.persoane.forEach(p=>{if(p.ziNume)push(p.ziNume.slice(5),'Ziua de nume: '+p.nume);if(p.ziNastere)push(p.ziNastere.slice(5),'Ziua de naștere: '+p.nume)});
+ push('12-20','Crăciun: cadou pentru doamne?');push('03-08','8 Martie');push('06-05','Ziua învățătorului');return out.sort((a,b)=>a.d.localeCompare(b.d))}
+
+/* TEME */
+V_.teme=()=>{const t=today();let sel=V.tday||t;const days=[];let d=t;for(let i=0;days.length<8&&i<20;i++){if(dow(d)<=5)days.push(d);d=add(d,-1)}
+ if(!days.includes(sel))days.unshift(sel);const it=S.teme.items.filter(x=>x.data===sel);const sub=subjects(sel);
+ const up=S.teme.items.filter(x=>x.tema&&x.termen&&x.termen>=t).sort((a,b)=>a.termen.localeCompare(b.termen)),pick=LOCK()?MYKID:(V.abc||MYKID);
+ const ask=`<div class="card mine"><h3>A lipsit copilul?</h3><p class="mute">Doamna roagă ca, atunci când un copil lipsește, să afle de la colegi ce s-a lucrat. Alege copilul și zilele, apoi trimite mesajul gata scris pe grupul părinților.</p>
+ ${LOCK()?`<p>Copilul: <b>${esc((kid(MYKID)||{}).nume||'')}</b></p>`:`<label class="f" for="ab_c">Copilul</label><select id="ab_c"><option value="">Alege copilul</option>${kids().map(k=>`<option value="${k.id}" ${k.id===pick?'selected':''}>${esc(nm(k))}</option>`).join('')}</select>`}
+ <div class="f2"><div><label class="f" for="ab1">A lipsit de la</label><input type="date" id="ab1" value="${V.ab1||t}"></div><div><label class="f" for="ab2">până la</label><input type="date" id="ab2" value="${V.ab2||t}"></div></div>
+ <div class="btns"><button class="say pub" data-a="abs-ask">Cere tema pe grup</button></div></div>`;
+ const row=x=>`<div class="row" style="display:block"><div class="between"><b>${esc(x.materie)}</b><span class="pill">pentru ${esc(fmtS(x.termen))}</span></div><div>${esc(x.tema)}</div>${x.deAdus?`<div><span class="mute">De adus:</span> ${esc(x.deAdus)}</div>`:''}</div>`;
+ const upc=`<div class="card"><div class="between"><h3>Teme cu termen</h3>${ro?'':'<button class="pri sm" data-a="teme-add">Notează</button>'}</div><p class="mute small">Aici apar doar temele mai lungi sau cu termen, anunțate de doamna. Temele de zi cu zi le află copiii la clasă.</p>${up.map(row).join('')||'<p class="empty">Nicio temă cu termen acum.</p>'}</div>`;
+ const daysView=ro&&!S.teme.items.length?'':`<details class="card" ${V.tday?'open':''}><summary style="font-weight:800;cursor:pointer;min-height:40px;display:flex;align-items:center">Notițe pe zile</summary>
+ <div class="tabs">${days.map(x=>`<button class="pub ${x===sel?'on':''}" data-a="tday" data-d="${x}">${esc(x===t?'Azi':fmtS(x))}</button>`).join('')}<input type="date" id="tpick" value="${sel}" style="width:auto;min-height:40px"></div>
+ <div class="between"><h3>${esc(fmt(sel))}</h3>${ro?'':`<button class="say sm" data-a="m-zi" data-d="${sel}">Trimite pe grup</button>`}</div>
+ ${sub.length&&!ro?`<div class="mute">Din orar: ${sub.map(x=>`<button class="ghost sm" data-a="teme-add" data-m="${esc(baseSubj(x))}" data-d="${sel}">+ ${esc(x)}</button>`).join('')}</div>`:''}
+ ${it.map(x=>`<div class="row" style="display:block"><div class="between"><b>${esc(x.materie)}</b>${ro?'':`<span class="r"><button class="sm" data-a="teme-edit" data-id="${x.id}">Modifică</button>${delBtn('teme',x.id)}</span>`}</div>
+  ${x.lucrat?`<div><span class="mute">La clasă:</span> ${esc(x.lucrat)}</div>`:''}${x.tema?`<div><span class="mute">Temă:</span> ${esc(x.tema)}${x.termen?` <span class="pill">pentru ${esc(fmtS(x.termen))}</span>`:''}</div>`:''}${x.deAdus?`<div><span class="mute">De adus:</span> ${esc(x.deAdus)}</div>`:''}</div>`).join('')||'<p class="empty">Nimic notat pentru ziua asta.</p>'}</details>`;
+ return `<h2>Teme</h2>`+(PROF?'':ask)+upc+daysView};
+function temaForm(x,pre={}){const subs=[...new Set(Object.values(S.orar.zile).flat().map(baseSubj).concat(Object.keys(S.setari.materii||{})))].filter(Boolean);
+ const d=x?x.data:(pre.d||today());if(x&&x.materie&&!subs.includes(x.materie))subs.push(x.materie);
+ form(x?'Modifică':'Notează pentru '+fmtS(d),[{k:'data',l:'Ziua',t:'date',req:1},{k:'materie',l:'Materia',t:'select',o:subs.map(s=>[s,s]).concat([['Altele','Altele']])},{k:'lucrat',l:'Ce s-a lucrat la clasă',t:'area',ph:'ex. litera M, pagina 23'},{k:'tema',l:'Tema',t:'area',ph:'ex. fișa 12, exercițiile 1–3'},{k:'termen',l:'Tema e pentru',t:'date'},{k:'deAdus',l:'De adus (intră automat în „Mâine”)',ph:'ex. bloc de desen și acuarele'},{k:'autor',l:'Notat de (opțional)'}],
+ x||{data:d,materie:pre.m||subs[0],termen:nextSchool(d),lucrat:pre.t||''},v=>{if(!v.lucrat&&!v.tema&&!v.deAdus)return 'Scrie măcar ce s-a lucrat, tema sau ce e de adus.';
+  if(x)Object.assign(x,v);else S.teme.items.push(Object.assign({id:uid()},v));V.tday=v.data;commit('teme')})}
+
+/* BANI */
+V_.bani=()=>{if(V.det)return colDetail(V.det);const sub=V.sub;
+ let h=`<h2>Bani</h2><div class="seg" role="tablist" aria-label="Bani"><button role="tab" aria-selected="${sub==='col'}" class="${sub==='col'?'on':''}" data-a="bsub" data-v="col">Colectări</button><button role="tab" aria-selected="${sub==='fond'}" class="${sub==='fond'?'on':''}" data-a="bsub" data-v="fond">Fonduri</button></div>`;
+ if(sub==='col'){const open=S.colectari.items.filter(k=>k.status!=='incheiat'),done=S.colectari.items.filter(k=>k.status==='incheiat');
+  if(!ro)h+=`<div class="acts"><button class="pri" data-a="col-new">Colectare nouă</button><button class="say" data-a="m-pay">Datele de plată</button>${unpaidAll().length?`<button class="say wide" data-a="m-pay-all">Reamintire plăți, toate colectările (${unpaidAll().length})</button>`:''}${open.length>1?`<button class="ghost ordt ${V.ord?'on':''}" data-a="col-ord" aria-pressed="${!!V.ord}">${V.ord?'Gata':'Ordine'}</button>`:''}</div>`;
+  h+=`<div class="grid two">${open.map(colCard).join('')||'<p class="empty">Nicio colectare deschisă.</p>'}</div>`;
+  if(done.length)h+=`<details class="card"><summary style="font-weight:800;cursor:pointer;min-height:40px;display:flex;align-items:center">Încheiate (${done.length})</summary>${done.map(colCard).join('')}</details>`;return h}
+ const fid=V.fond;const mv=S.fonduri.miscari.filter(m=>fid==='all'||m.fond===fid).sort((a,b)=>b.data.localeCompare(a.data));
+ h+=`<div class="grid two">${S.fonduri.items.map(f=>{const mm=S.fonduri.miscari.filter(m=>m.fond===f.id),i=mm.filter(m=>m.tip==='in').reduce((s,m)=>s+(+m.suma||0),0),o=mm.filter(m=>m.tip==='out').reduce((s,m)=>s+(+m.suma||0),0);
+  return `<div class="card"><div class="between"><h3>${esc(f.nume)}</h3><button class="sm ghost" data-a="fond-edit" data-id="${f.id}">Modifică</button></div><div class="big">${lei(i-o)}</div><div class="mute">intrări ${lei(i)} · cheltuieli ${lei(o)}</div>${f.nota?`<p class="small">${esc(f.nota)}</p>`:''}<div class="btns"><button class="pri sm" data-a="mv-new" data-f="${f.id}" data-t="out">Cheltuială</button><button class="sm" data-a="mv-new" data-f="${f.id}" data-t="in">Intrare</button><button class="say sm" data-a="m-fond" data-id="${f.id}">Raport pe grup</button></div></div>`}).join('')}</div>
+ <div class="btns" style="margin:-4px 0 14px"><button class="sm" data-a="fond-new">Fond nou</button></div>
+ <div class="card"><div class="between"><h3>Mișcări</h3><select id="ffilt" style="width:auto;${S.fonduri.items.length>1?'':'display:none'}"><option value="all">Toate fondurile</option>${S.fonduri.items.map(f=>`<option value="${f.id}" ${fid===f.id?'selected':''}>${esc(f.nume)}</option>`).join('')}</select></div>
+ <div class="scroll"><table><thead><tr><th>Data</th><th>Descriere</th><th class="num">Sumă</th><th></th></tr></thead><tbody>${mv.map(m=>`<tr><td style="white-space:nowrap">${esc(fmtS(m.data))}</td><td>${esc(m.desc)}${docsHtml(m.docs)}<div class="mute">${esc([S.fonduri.items.length>1?S.fonduri.items.find(f=>f.id===m.fond)?.nume:'',m.cat,m.doc].filter(Boolean).join(' · '))}</div>${!+m.suma?'<span class="pill r">suma lipsește</span>':''}</td><td class="num" style="color:${m.tip==='in'?'var(--blue)':'inherit'}">${m.tip==='in'?'+':'−'}${lei(m.suma)}</td><td class="num"><button class="sm ghost" data-a="mv-edit" data-id="${m.id}">Modifică</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nicio mișcare.</td></tr>'}</tbody></table></div></div>`;return h};
+function colCard(k){const s=colStats(k);return `<div class="card"><div class="between"><h3><a href="#bani" data-a="col-open" data-id="${k.id}" style="color:inherit">${esc(k.titlu)}</a></h3><span class="pill ${k.status==='strangem'?'y':k.status==='incheiat'?'g':''}">${esc(statName(k.status))}</span></div>
+ <div class="mute">${k.mod==='liber'?'Contribuție liberă, fără liste':k.mod==='cant'?lei(k.pret)+' bucata':k.mod==='var'?vars(k).map(v=>v.n+': '+lei(v.p)).join(' / '):(+k.pret?lei(k.pret)+' de copil':'preț de stabilit')} · ${TG[k.tinta]}${k.termen?' · până '+esc(cand(k.termen)):''}</div>
+ ${k.mod==='liber'?`<div class="big" style="margin-top:8px">${lei(s.strans)}</div><div class="mute">${s.platit} contribuții</div>`:`<div class="bar2"><i style="width:${s.n?Math.round(s.platit/s.n*100):0}%"></i></div><div class="between small"><span>${s.platit} din ${s.n} au plătit</span><b>${lei(s.strans)}${s.total?' din '+lei(s.total):''}</b></div>`}
+ <div class="btns"><button class="pri sm" data-a="col-open" data-id="${k.id}">Deschide</button>${!ro&&V.ord&&k.status!=='incheiat'?`<span class="ord" role="group" aria-label="Ordinea pe listă"><button class="mv" data-a="col-mv" data-id="${k.id}" data-d="-1" aria-label="Mută mai sus" title="Mută mai sus">▲</button><button class="mv" data-a="col-mv" data-id="${k.id}" data-d="1" aria-label="Mută mai jos" title="Mută mai jos">▼</button></span>`:''}${V.ord?'':`<button class="say sm" data-a="m-col" data-id="${k.id}" data-k="${k.status==='strangem'?'remind':'status'}">${k.status==='strangem'?'Reamintire':'Statusul pe grup'}</button>`}</div>${ro?myPay(k):''}</div>`}
+/* Ce vede un părinte pe cardul colectării: doar situația copilului lui. */
+function myPay(k){const c=kid(MYKID);if(!c||k.mod==='liber'||!target(k.tinta).some(x=>x.id===c.id))return '';const x=k.copii[c.id]||{},d=due(k,c);
+ return `<p class="small mypay ${x.ok?'ok':x.nu?'':'due'}">${x.nu?'Nu participați.':x.ok?`✓ Ați plătit${x.p?' '+lei(x.p):''}.`:`De plătit pentru ${esc(c.nume)}: <b>${d?lei(d):'suma se anunță'}</b>`}</p>`}
+function colDetail(id){const k=S.colectari.items.find(x=>x.id===id);if(!k){V.det=null;return V_.bani()}const s=colStats(k),ks=target(k.tinta).sort((a,b)=>pnm(a).localeCompare(pnm(b),'ro')),si=STAT.findIndex(x=>x[0]===k.status);
+ let h=`<button class="ghost sm" data-a="back">← Toate colectările</button><div class="between"><h2>${esc(k.titlu)}</h2><span class="r"><button class="sm" data-a="col-edit" data-id="${k.id}">Modifică</button>${delBtn('colectari',k.id)}</span></div>
+ <div class="card"><div class="mute">${k.mod==='liber'?'Contribuție liberă, fără liste pe grup':k.mod==='cant'?'Comandă pe bucăți: '+lei(k.pret)+' bucata':k.mod==='var'?'Variante: '+vars(k).map(v=>v.n+' '+lei(v.p)).join(', '):(+k.pret?lei(k.pret)+' de copil':'Prețul nu e stabilit încă')} · pentru ${TG[k.tinta]}${k.termen?' · termen '+esc(fmt(k.termen)):''}${k.resp?' · se ocupă '+esc(k.resp):''}</div>${k.nota?`<p>${esc(k.nota)}</p>`:''}${k.link&&/^https:\/\//.test(k.link)?`<p><a href="${esc(k.link)}" target="_blank" rel="noopener">Link produs</a></p>`:''}
+ <div class="steps">${STAT.map(([v,l],i)=>`<button class="${v===k.status?'on':i<si?'past':''}" data-a="col-st" data-id="${k.id}" data-v="${v}">${l}</button>`).join('')}</div>
+ <div class="between"><span class="big">${lei(s.strans)}</span><span class="mute">${k.mod==='liber'?s.platit+' contribuții':s.platit+' din '+s.n+' au plătit'+(s.total?' · de strâns '+lei(s.total):'')}</span></div>
+ <div class="btns"><button class="say" data-a="m-col" data-id="${k.id}" data-k="anunt">Anunț</button>${k.mod!=='liber'?`<button class="say" data-a="m-col" data-id="${k.id}" data-k="remind">Reamintire</button><button class="say" data-a="m-col" data-id="${k.id}" data-k="lista">Lista pentru verificat</button>`:''}<button class="say" data-a="m-col" data-id="${k.id}" data-k="status">Status</button><button class="say" data-a="m-col" data-id="${k.id}" data-k="multumire">Mulțumire</button><button data-a="col-fond" data-id="${k.id}">Trece în fond</button></div></div>`;
+ if(k.mod==='liber'){if(ro)return h+`<div class="card"><p>Contribuția e liberă: fiecare dă cât consideră. Pe grup apare doar totalul.</p></div>`;
+  const L=(S.eu.contrib||{})[k.id]||{},cs=k.contributii||[],ks2=target(k.tinta).sort((a,b)=>pnm(a).localeCompare(pnm(b),'ro'));
+  h+=`<div class="card mine"><div class="between"><h3>Evidența mea</h3><span class="mute small">o vezi doar tu</span></div><p class="mute small">Nu apare pe grup, în mesaje sau la părinți. Pe grup trimiți doar totalul.</p>${ks2.map(c=>{const x=L[c.id];return `<div class="kid"><button class="tick ${x?'on':''}" data-a="gift-t" data-id="${k.id}" data-c="${c.id}" aria-label="A dat: ${esc(pnm(c))}">${x?'✓':''}</button><span class="n">${esc(pnm(c))}<span class="mute small" style="display:block;font-weight:600">${esc(nm(c))}</span></span><span class="small">${x&&x.p?lei(x.p):''}${x&&x.ch?' <span class="mute">'+esc(x.ch)+'</span>':''}</span><span class="r">${x?`<button class="sm ghost more" data-a="gift-more" data-id="${k.id}" data-c="${c.id}" aria-label="Modifică suma">⋯</button>`:''}</span></div>`}).join('')}</div>`;
+  if(cs.length)h+=`<div class="card"><h3>Contribuții fără nume</h3>${cs.map((c,i)=>`<div class="row"><span>${esc(fmtS(c.data))} · ${esc(c.ch||'')}${c.cine?' · '+esc(c.cine):''}</span><span class="r"><b>${lei(c.suma)}</b><button class="del sm" data-a="contr-del" data-id="${k.id}" data-i="${i}">Șterge</button></span></div>`).join('')}</div>`;
+  return h}
+ const showDist=si>=STAT.findIndex(x=>x[0]==='primit');
+ if(ro){const c=kid(MYKID);if(!c||!ks.some(x=>x.id===c.id))return h+(c?'':`<div class="card"><p class="mute">Alege copilul pe prima pagină și vezi aici dacă ai plătit.</p></div>`);const x=k.copii[c.id]||{},d=due(k,c);return h+`<div class="card mine"><h3>Pentru ${esc(c.nume)}</h3><p>${x.nu?'Nu participați.':x.ok?`Plătit${x.p?', '+lei(x.p):''}. Mulțumim!`:`De plătit: <b>${d?lei(d):'suma se anunță'}</b>${k.termen?', '+esc(cand(k.termen)):''}.`}</p>${!x.ok&&!x.nu&&(S.setari.iban||S.setari.revolut||S.setari.cash)?`<div class="small">${S.setari.iban?`Cont: <b>${esc(S.setari.iban)}</b><br>`:''}${S.setari.revolut?`Revolut: <b>${esc(S.setari.revolut)}</b><br>`:''}${S.setari.cash?esc(S.setari.cash):''}</div>`:''}</div>`}
+ h+=`<div class="card"><div class="between"><h3>Pe părinți</h3><span class="mute">Bifează când primești banii</span></div>`+ks.map(c=>{const x=k.copii[c.id]||{},d=due(k,c),ok=!!x.ok;
+  return `<div class="kid" style="${x.nu?'opacity:.55':''}"><button class="tick ${ok?'on':''}" data-a="pay" data-id="${k.id}" data-c="${c.id}" aria-label="Plătit ${esc(c.parinte||c.nume)}" ${x.nu?'disabled':''}>${ok?'✓':''}</button><span class="n">${esc(pnm(c))}<span class="mute small" style="display:block;font-weight:600">${c.parinte?esc(nm(c))+' ':''}<span class="g ${c.gen}">${c.gen==='F'?'F':'B'}</span>${c.parinte2?' · '+esc(c.parinte2):''}</span></span>
+  ${k.mod==='cant'?`<label class="mute small">buc <input class="qty" type="number" min="0" data-q="${k.id}" data-c="${c.id}" value="${esc(x.q||'')}"></label>`:''}${k.mod==='var'?`<select class="chan" data-var="${k.id}" data-c="${c.id}" aria-label="Varianta"><option value="">varianta?</option>${vars(k).map((v,i)=>`<option value="${i}" ${String(x.v)===String(i)?'selected':''}>${esc(v.n)} (${lei(v.p)})</option>`).join('')}</select>`:''}
+  <span class="small">${x.p?lei(x.p):''}${d&&!x.nu?` <span class="mute">/ ${lei(d)}</span>`:''}</span>
+  <span class="r">${x.ch?`<span class="small mute">${esc(x.ch)}</span>`:''}${x.nu?'<span class="small mute">nu participă</span>':''}
+  ${showDist&&!x.nu?`<button class="sm ${x.dist?'pri':''}" data-a="dist" data-id="${k.id}" data-c="${c.id}">${x.dist?'Primit ✓':'A primit?'}</button>`:''}
+  <button class="sm ghost more" data-a="pay-more" data-id="${k.id}" data-c="${c.id}" aria-label="Detalii plată ${esc(c.parinte||c.nume)}">⋯</button></span></div>`}).join('')+`</div>`;
+ const rest=ks.filter(c=>{const x=k.copii[c.id]||{};return !x.nu&&!x.ok&&picked(k,x)});
+ if(rest.length)h+=`<div class="card"><h3>Mai au de plătit (${rest.length})</h3><p class="mute">Le poți scrie în privat, mai delicat decât cu nume pe grup.</p><div class="btns"><button class="say" data-a="m-priv" data-id="${k.id}">Mesaje în privat</button></div></div>`;
+ return h}
+function colForm(k){form(k?'Modifică':'Colectare sau comandă nouă',[{k:'titlu',l:'Pentru ce',req:1,ph:'ex. Bilete la teatru, embleme, cadou de 8 Martie'},{k:'mod',l:'Cum se calculează',t:'select',o:[['fix','Aceeași sumă pentru fiecare copil'],['cant','Pe bucăți (fiecare alege câte)'],['var','Variante cu prețuri diferite (pachete foto, bilete)'],['liber','Contribuție liberă, anonimă']]},{k:'acasa',l:'Doar pentru contribuția liberă: amintește și pe prima pagină, la fiecare copil',t:'select',o:[['','Nu'],['da','Da, ca invitație: „opțional, cât doriți”']]},{k:'pret',l:'Suma de copil sau prețul pe bucată (lei)',t:'number'},{k:'variante',l:'Variantele, câte una pe rând: nume = preț',t:'area',ph:'Varianta 1 = 80\nVarianta 2 = 130'},{k:'tinta',l:'Pentru cine',t:'select',o:[['toti','Toți copiii'],['F','Doar fetele'],['M','Doar băieții']]},{k:'termen',l:'Termen',t:'date'},{k:'resp',l:'Cine se ocupă',ph:'ex. Teo'},{k:'link',l:'Link produs (opțional)',ph:'https://...'},{k:'nota',l:'Detalii pentru părinți',t:'area'}],
+ k||{mod:'fix',tinta:'toti',resp:S.setari.semnatura},v=>{v.pret=+v.pret||0;if(k)Object.assign(k,v);else{const n=Object.assign({id:uid(),status:'strangem',copii:{},contributii:[],fond:''},v);S.colectari.items.unshift(n);V.det=n.id}commit('colectari')})}
+
+/* EVENIMENTE */
+V_.evenimente=()=>{if(V.det)return evDetail(V.det);const t=today(),up=S.evenimente.items.filter(e=>!e.data||e.data>=t).sort((a,b)=>(a.data||'9').localeCompare(b.data||'9')),past=S.evenimente.items.filter(e=>e.data&&e.data<t).sort((a,b)=>b.data.localeCompare(a.data));
+ return `<div class="between"><h2>Evenimente</h2><button class="pri" data-a="ev-new">Eveniment nou</button></div><div class="card">${up.map(evRow).join('')||'<p class="empty">Nimic programat.</p>'}</div>${past.length?`<details class="card"><summary style="font-weight:800;cursor:pointer;min-height:40px;display:flex;align-items:center">Trecute (${past.length})</summary>${past.map(evRow).join('')}</details>`:''}`};
+function evDetail(id){const e=S.evenimente.items.find(x=>x.id===id);if(!e){V.det=null;return V_.evenimente()}const k=S.colectari.items.find(x=>x.id===e.colectare);const lipsa=Math.max(0,(+e.voluntariNec||0)-e.voluntari.length);
+ return `<button class="ghost sm" data-a="back">← Toate evenimentele</button><div class="between"><h2>${esc(e.titlu)}</h2><span class="r"><button class="sm" data-a="ev-edit" data-id="${e.id}">Modifică</button>${delBtn('evenimente',e.id)}</span></div>
+ <div class="card"><div class="big" style="font-size:24px">${esc(fmt(e.data))}</div><div class="mute">${[e.ora,e.loc,e.data?cand(e.data):''].filter(Boolean).map(esc).join(' · ')}</div>${e.descriere?`<p>${esc(e.descriere)}</p>`:''}
+ ${e.tinutaF||e.tinutaB?`<h3 style="margin-top:12px">Ținută</h3>${e.tinutaF?`<div><span class="g F">Fete</span> ${esc(e.tinutaF)}</div>`:''}${e.tinutaB?`<div style="margin-top:4px"><span class="g M">Băieți</span> ${esc(e.tinutaB)}</div>`:''}`:''}
+ ${e.deAdus?`<p><b>De adus:</b> ${esc(e.deAdus)}</p>`:''}${e.planB?`<p><b>Dacă plouă:</b> ${esc(e.planB)}</p>`:''}
+ ${S.liste.items.filter(l=>l.ev===e.id).map(l=>{const ks=target(l.tinta),d=ks.filter(c=>l.bifat[c.id]).length;return `<p><b>De predat:</b> ${ro?esc(l.titlu):`<a href="#liste">${esc(l.titlu)}</a> <span class="mute">(${d} din ${ks.length})</span>`}</p>`}).join('')}${k?`<p><b>Bani:</b> <a href="#bani" data-a="col-open" data-id="${k.id}">${esc(k.titlu)}</a></p>`:''}${(e.cantece||[]).length?`<p style="margin-bottom:0"><b>Cântece de învățat:</b></p>${songsHtml(e.cantece)}`:''}${docsHtml(e.docs)}
+ ${ro?'':`<div class="btns"><button class="say" data-a="m-ev" data-id="${e.id}">Anunță pe grup</button><button class="say" data-a="m-vol" data-id="${e.id}">Caută voluntari</button></div>`}</div>
+ <div class="grid two"><div class="card"><div class="between"><h3>Voluntari</h3><span class="mute">${e.voluntari.length}${e.voluntariNec?' din '+e.voluntariNec:''}</span></div>${e.voluntari.map((n,i)=>`<div class="row"><span>${esc(n)}</span><span class="r"><button class="del sm" data-a="vol-del" data-id="${e.id}" data-i="${i}">Scoate</button></span></div>`).join('')||'<p class="empty">Niciun voluntar încă.</p>'}${lipsa?`<p class="small" style="color:var(--red);font-weight:700">Mai trebuie ${lipsa}.</p>`:''}
+ <form data-f="vol" data-id="${e.id}" class="btns"><input name="n" placeholder="Nume părinte" aria-label="Nume voluntar" style="flex:1"><button class="sm pri">Adaugă</button></form></div>
+ <div class="card"><h3>Ce e de făcut</h3>${e.sarcini.map(s=>`<div class="row"><button class="tick ${s.gata?'on':''}" data-a="sar" data-id="${e.id}" data-s="${s.id}" aria-label="Gata">${s.gata?'✓':''}</button><span style="flex:1;${s.gata?'text-decoration:line-through;opacity:.6':''}">${esc(s.text)}${s.cine?` <span class="mute">· ${esc(s.cine)}</span>`:''}${ro?'':`<select class="sarh" data-sar-home="${s.id}" data-id="${e.id}" aria-label="Unde apare sarcina">${SAR_HOME.map(([v,l])=>`<option value="${v}" ${(s.acasa||'')===v?'selected':''}>${l}</option>`).join('')}</select>`}</span><button class="del sm" data-a="sar-del" data-id="${e.id}" data-s="${s.id}">Șterge</button></div>`).join('')||'<p class="empty">Nicio sarcină.</p>'}
+ <form data-f="sar" data-id="${e.id}"><div class="f2"><input name="t" placeholder="Ce e de făcut" aria-label="Sarcină"><input name="c" placeholder="Cine (opțional)" aria-label="Cine"></div><select name="h" aria-label="Unde apare sarcina" style="margin-top:8px">${SAR_HOME.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><div class="btns"><button class="sm pri">Adaugă</button></div></form></div></div>`}
+function evForm(e,pre={}){form(e?'Modifică evenimentul':'Eveniment nou',[{k:'titlu',l:'Ce',req:1,ph:'ex. Serbarea de Crăciun'},{k:'data',l:'Data (gol dacă se anunță)',t:'date'},{k:'ora',l:'Ora'},{k:'loc',l:'Unde'},{k:'descriere',l:'Detalii',t:'area'},{k:'tinutaF',l:'Ținută pentru fete'},{k:'tinutaB',l:'Ținută pentru băieți'},{k:'deAdus',l:'De adus (intră în „Mâine”)'},{k:'planB',l:'Plan B, dacă plouă'},{k:'voluntariNec',l:'Câți voluntari trebuie',t:'number'},{k:'colectare',l:'Legat de o colectare',t:'select',o:[['','—']].concat(S.colectari.items.map(k=>[k.id,k.titlu]))},SONGF,{k:'fd',l:'Ascunde de doamna învățătoare (e o surpriză)',t:'check'},Object.assign({},DOCF,{l:'Poze sau documente (câte unul pe rând: nume | link din Google Drive)'})],
+ e?Object.assign({},e,{docs:docsTxt(e.docs),cantece:docsTxt(e.cantece)}):pre,v=>{v.docs=parseDocs(v.docs);v.cantece=parseDocs(v.cantece);if(e)Object.assign(e,v);else{const n=Object.assign({id:uid(),voluntari:[],sarcini:[]},v);S.evenimente.items.push(n);V.det=n.id}commit('evenimente')})}
+
+/* CLASA */
+/* CLASA */
+V_.clasa=()=>{const ks=kids(),f=ks.filter(c=>c.gen==='F').length,m=ks.length-f,s=S.setari;const miss=(+s.nrCopii||0)-ks.length;
+ return `<div class="between"><h2>Copiii clasei</h2>${ro?'':`<span class="r"><button class="pri" data-a="kid-new">Adaugă</button><button data-a="kid-bulk">Mai mulți deodată</button></span>`}</div>
+ <div class="card"><div class="between"><span><span class="big">${ks.length}</span> <span class="mute">copii</span></span><span><span class="g F">${f} fete</span> <span class="g M">${m} băieți</span></span></div>${miss>0&&!ro?`<div class="warn" style="margin:10px 0 0">Clasa are ${s.nrCopii} copii${s.nrFete?' ('+s.nrFete+' fete)':''}. Mai lipsesc ${miss} din listă.</div>`:''}</div>
+ <div class="card">${ks.map(c=>`<${ro?'div':'button'} class="kid kidrow" ${ro?'':`data-a="kid-edit" data-id="${c.id}"`}><span class="n">${esc(nm(c))} <span class="g ${c.gen}">${c.gen==='F'?'F':'B'}</span></span><span class="small mute">${ro&&!PROF?'':ro?esc([c.parinte,c.parinte2].filter(Boolean).join(' și ')):[[c.parinte,ct(c).tel],[c.parinte2,ct(c).tel2]].filter(x=>x[0]||x[1]).map(x=>esc(x[0]||'Părinte')+(x[1]?' · '+esc(telFmt(x[1])):'')).join('<br>')}${!ro&&c.zi?'<br>Ziua: '+esc(D(c.zi).toLocaleDateString('ro-RO',{day:'numeric',month:'long'})):''}${ro&&c.zi&&PROF?', ziua: '+esc(D(c.zi).toLocaleDateString('ro-RO',{day:'numeric',month:'long'})):''}${!ro&&ct(c).note?`<br><span class="note">${esc(ct(c).note)}</span>`:''}</span></${ro?'div':'button'}>`).join('')||'<p class="empty">Niciun copil în listă.</p>'}${ro||!ks.length?'':'<p class="mute small">Atinge un copil ca să-l modifici.</p>'}</div>`};
+function kidForm(c){form(c?'Modifică':'Copil nou',[{k:'nume',l:'Prenumele copilului',req:1},{k:'familie',l:'Numele de familie al copilului'},{k:'gen',l:'Fată sau băiat',t:'select',o:[['F','Fată'],['M','Băiat']]},{k:'parinte',l:'Părintele 1 (numele de la încasări)'},{k:'tel',l:'Telefonul părintelui 1',t:'tel'},{k:'parinte2',l:'Părintele 2'},{k:'tel2',l:'Telefonul părintelui 2',t:'tel'},{k:'zi',l:'Ziua de naștere',t:'date'},{k:'note',l:'Note (le vezi doar tu)'}],c?Object.assign({},c,ct(c)):{gen:'F'},v=>{const {tel,tel2,note,...rest}=v;let x=c;if(c){Object.assign(c,rest);delete c.tel;delete c.tel2;delete c.note}else{x=Object.assign({id:uid()},rest);S.copii.items.push(x)}S.contacte.c=S.contacte.c||{};S.contacte.c[x.id]={tel:tel||'',tel2:tel2||'',note:note||''};commit('contacte');commit('copii')},c?`<div class="btns" style="margin-top:4px">${delBtn('copii',c.id,'type="button"')}</div>`:'')}
+
+/* PROIECTELE COPIILOR */
+const songsHtml=a=>(a&&a.length)?`<div class="docs">${a.filter(d=>safeUrl(d.u)).map(d=>`<a class="doc song" href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('')}</div>`:'';
+const SONGF={k:'cantece',l:'Cântece de învățat (câte unul pe rând: nume | link YouTube)',t:'area',ph:'Steaua mea | https://youtu.be/…'};
+const stageName=e=>[e.tara,e.litera?'litera '+e.litera:''].filter(Boolean).join(', ');
+function projDay(s){const o=[];S.proiecte.items.forEach(p=>{if(p.zile&&p.zile[s])o.push({p,t:p.zile[s]});(p.etape||[]).filter(e=>e.data===s&&!(ro&&e.surpriza)).forEach(e=>o.push({p,e,t:'plecăm în '+stageName(e)}))});return o}
+function projRange(s){const a=add(today(),1),o=[];let d=a,n=0;while(d<=s&&n<3){projDay(d).forEach(x=>o.push(Object.assign({d},x)));d=add(d,1);n++}if(s>add(a,2))projDay(s).forEach(x=>o.push(Object.assign({d:s},x)));const many=new Set(o.map(x=>x.d)).size>1;return o.map(x=>Object.assign(x,{lbl:many?ZS(x.d)+': ':''}))}
+const ZS=d=>['duminică','luni','marți','miercuri','joi','vineri','sâmbătă'][D(d).getDay()];
+function schoolYear(){const m=String(S.setari.anScolar||'').match(/(20\d\d)/);if(m)return +m[1];const d=new Date();return d.getMonth()>=7?d.getFullYear():d.getFullYear()-1}
+function parseDays(txt){const y0=schoolYear(),out={};String(txt||'').split('\n').forEach(l=>{l=l.trim();if(!l)return;let m=l.match(/^(\d{4})-(\d{2})-(\d{2})\s*[|:–-]?\s*(.+)$/);if(m){out[`${m[1]}-${m[2]}-${m[3]}`]=m[4].trim();return}
+ m=l.match(/^(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\s*[|:–-]?\s*(.+)$/);if(!m)return;const mo=+m[2];let y=m[3]?(+m[3]<100?2000+(+m[3]):+m[3]):(mo>=8?y0:y0+1);out[`${y}-${pad(mo)}-${pad(+m[1])}`]=m[4].trim()});return out}
+const daysTxt=z=>Object.keys(z||{}).sort().map(d=>d.split('-').reverse().join('.')+' | '+z[d]).join('\n');
+function msgStage(p,e){let m=`*${p.titlu}: ${stageName(e)}*${e.data?'\n'+fmt(e.data):''}\n`;if(e.ce)m+=`\n${e.ce}\n`;if(e.tema)m+=`\n*Tema pentru acasă:*\n${e.tema}\n`;
+ if((e.cantece||[]).length)m+=`\n*De ascultat:*\n`+e.cantece.map(c=>`• ${c.n}: ${c.u}`).join('\n')+'\n';if((e.docs||[]).length)m+=`\n*Fișe:*\n`+e.docs.map(c=>`• ${c.n}: ${c.u}`).join('\n')+'\n';
+ return m+'\nÎntrebați-i pe copii ce au aflat și încurajați-i să folosească cuvintele noi.'+sig()}
+function msgDays(p){const t=today(),L=Object.keys(p.zile||{}).filter(d=>d>=t).sort().slice(0,7);return `*${p.titlu}*\n${p.descriere?p.descriere+'\n':''}\n`+L.map(d=>`*${fmtS(d)}:* ${p.zile[d]}`).join('\n')+sig()}
+const POPEN=new Set();document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('proj')){d.open?POPEN.add(d.dataset.pid):POPEN.delete(d.dataset.pid)}},true);
+V_.proiecte=()=>{const t=today();
+ return `<div class="between"><h2>Proiectele copiilor</h2>${ro?'':'<button class="pri" data-a="proj-new">Proiect nou</button>'}</div><details class="how"><summary>Cum funcționează?</summary><p class="mute">Proiectele clasei, așa cum le-a gândit doamna. Ce e de făcut într-o zi apare și la „Mâine”, pe prima pagină, și în mesajul cu orarul.</p></details>`+
+ (S.proiecte.items.map(p=>{let b='';
+  if(p.tip==='zilnic'){const D=Object.keys(p.zile||{}).sort(),up=D.filter(d=>d>=t),past=D.filter(d=>d<t),row=d=>`<div class="row"><b style="min-width:96px">${esc(fmtS(d))}</b><span class="small">${esc(p.zile[d])}</span></div>`;
+   b=`${up.slice(0,10).map(row).join('')||`<p class="empty">${ro?'Zilele nu sunt completate încă.':'Nicio zi completată. Apasă „Completează zilele” și scrie câte o zi pe rând.'}</p>`}${up.length>10?`<details><summary style="cursor:pointer;font-weight:700">Încă ${up.length-10} zile</summary>${up.slice(10).map(row).join('')}</details>`:''}${past.length?`<details><summary style="cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center">Zile trecute (${past.length})</summary>${past.map(row).join('')}</details>`:''}
+   ${ro?'':`<div class="btns"><button class="sm" data-a="proj-days" data-id="${p.id}">Completează zilele</button>${up.length?`<button class="say sm" data-a="m-days" data-id="${p.id}">Săptămâna pe grup</button>`:''}</div>`}`}
+  else if(p.tip==='calatorie'){const E=[...(p.etape||[])].filter(e=>!(ro&&e.surpriza)).sort((a,b)=>(!!a.surpriza-!!b.surpriza)||(a.data||'9').localeCompare(b.data||'9'));
+   b=`<div class="trip">${E.map(e=>`<div class="stop"><div class="lt">${esc(e.litera||'?')}</div><div style="flex:1;min-width:0"><div class="between"><b>${esc(e.tara||'')}</b><span class="mute small">${e.surpriza?'<span class="pill y">Urmează · surpriză</span>':e.data?esc(fmtS(e.data)):'dată necunoscută'}</span></div>${e.surpriza?'<div class="small mute">Părinții n-o văd până nu debifezi „surpriză”. Copiii nu trebuie să afle dinainte.</div>':''}${e.ce?`<div class="small" style="white-space:pre-line">${esc(e.ce)}</div>`:''}${e.tema?`<div class="small" style="margin-top:4px;white-space:pre-line"><b>Tema pentru acasă:</b> ${esc(e.tema)}</div>`:''}${songsHtml(e.cantece)}${docsHtml(e.docs)}${ro?'':`<div class="btns" style="margin-top:4px"><button class="say sm" data-a="m-stage" data-id="${p.id}" data-e="${e.id}">Pe grup</button><button class="sm ghost" data-a="st-edit" data-id="${p.id}" data-e="${e.id}">Modifică</button></div>`}</div></div>`).join('')||'<p class="empty">Nicio țară încă.</p>'}</div>${ro?'':`<div class="btns"><button class="sm" data-a="st-new" data-id="${p.id}">Adaugă o țară</button></div>`}`}
+  let meta='';if(p.tip==='calatorie'){const E=(p.etape||[]).filter(e=>!e.surpriza&&e.data).sort((a,b)=>b.data.localeCompare(a.data)),n=(p.etape||[]).filter(e=>!(ro&&e.surpriza)).length;meta=`${n} ${n===1?'țară':'țări'}${E[0]?` · ultima: ${esc(E[0].tara)}, ${esc(fmtS(E[0].data))}`:''}`}
+  else if(p.tip==='zilnic'){const z=p.zile||{},nx=Object.keys(z).sort().find(d=>d>=t);meta=nx?`<b>${nx===t?'Azi':esc(fmtS(nx))}:</b> ${esc(z[nx])}`:''}
+  return `<details class="card proj" data-pid="${p.id}" ${POPEN.has(p.id)?'open':''}><summary><span style="flex:1;min-width:0"><h3 style="margin:0">${esc(p.titlu)}</h3>${meta?`<span class="small mute" style="display:block;margin-top:2px">${meta}</span>`:''}</span><span class="chev" aria-hidden="true"></span></summary>${ro?'':`<div class="btns" style="margin-top:0"><button class="sm ghost" data-a="proj-edit" data-id="${p.id}">Modifică proiectul</button></div>`}${p.descriere?`<p class="small" style="white-space:pre-line">${esc(p.descriere)}</p>`:''}${docsHtml(p.docs)}${b}</details>`}).join('')||'<p class="empty">Niciun proiect încă.</p>')};
+function projForm(p){form(p?'Modifică proiectul':'Proiect nou',[{k:'titlu',l:'Numele proiectului',req:1},{k:'tip',l:'Cum merge',t:'select',o:[['zilnic','Câte ceva în fiecare zi (ex. Calendarul faptelor bune)'],['calatorie','Pe etape (ex. Călătoria în jurul lumii)'],['altul','Altfel']]},{k:'descriere',l:'Despre ce e',t:'area'},DOCF],p?Object.assign({},p,{docs:docsTxt(p.docs)}):{tip:'zilnic'},v=>{v.docs=parseDocs(v.docs);if(p)Object.assign(p,v);else S.proiecte.items.push(Object.assign({id:uid(),zile:{},etape:[]},v));commit('proiecte')},p?`<div class="btns">${delBtn('proj',p.id,'type="button"')}</div>`:'')}
+function daysForm(p){form('Zilele: '+p.titlu,[{k:'txt',l:'Câte o zi pe rând: data | ce e de făcut',t:'area',ph:'1.12 | Spune „mulțumesc” la fiecare masă\n2.12 | Ajută la strânsul jucăriilor'}],{txt:daysTxt(p.zile)},v=>{p.zile=parseDays(v.txt);commit('proiecte')})}
+function stageForm(p,e){form(e?'Modifică':'O țară nouă',[{k:'tara',l:'Țara',req:1},{k:'litera',l:'Litera'},{k:'data',l:'Data plecării',t:'date'},{k:'ce',l:'Ce au aflat copiii',t:'area'},{k:'tema',l:'Tema pentru acasă',t:'area'},{k:'surpriza',l:'Încă n-au fost: e surpriză, părinții n-o văd',t:'check'},SONGF,Object.assign({},DOCF,{l:'Fișe de printat (nume | link)'})],e?Object.assign({},e,{docs:docsTxt(e.docs),cantece:docsTxt(e.cantece)}):{},v=>{v.docs=parseDocs(v.docs);v.cantece=parseDocs(v.cantece);if(!v.litera&&v.tara)v.litera=v.tara.trim()[0].toUpperCase();p.etape=p.etape||[];if(e)Object.assign(e,v);else p.etape.push(Object.assign({id:uid()},v));commit('proiecte')},e?`<div class="btns"><button type="button" class="del sm" data-a="st-del" data-id="${p.id}" data-e="${e.id}">Șterge țara</button></div>`:'')}
+
+/* CALENDAR */
+const LUNI=['ianuarie','februarie','martie','aprilie','mai','iunie','iulie','august','septembrie','octombrie','noiembrie','decembrie'];
+function monthView(){const t=today(),ym=V.cm||t.slice(0,7),[y,m]=ym.split('-').map(Number),days=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+6)%7;
+ const pv=m===1?(y-1)+'-12':y+'-'+pad(m-1),nx=m===12?(y+1)+'-01':y+'-'+pad(m+1),a=ym+'-01',z=ym+'-'+pad(days);
+ const evs={};S.evenimente.items.forEach(e=>{if(e.data&&e.data>=a&&e.data<=z)(evs[e.data]=evs[e.data]||[]).push(e.titlu)});
+ let cells='';for(let i=0;i<off;i++)cells+='<div class="cd e"></div>';
+ for(let d=1;d<=days;d++){const s=ym+'-'+pad(d),x=exc(s),w=dow(s),tip=x?x.tip:'';cells+=`<div class="cd ${tip?'x-'+tip:''} ${w>5?'we':''} ${s===t?'today':''}" title="${esc([tip?excName(tip)+(x.nota?': '+x.nota:''):'',...(evs[s]||[])].filter(Boolean).join(' · '))}"><span>${d}</span>${evs[s]?'<i></i>':''}</div>`}
+ const L=S.orar.exceptii.filter(x=>x.data<=z&&(x.pana||x.data)>=a).sort((p,q)=>p.data.localeCompare(q.data)),E=Object.keys(evs).sort();
+ return `<div class="card"><div class="between"><button class="ghost sm pub" data-a="cm" data-v="${pv}" aria-label="Luna trecută">‹</button><h3 style="margin:0;text-transform:none">${LUNI[m-1]} ${y}</h3><button class="ghost sm pub" data-a="cm" data-v="${nx}" aria-label="Luna următoare">›</button></div>
+ <div class="cal">${['L','Ma','Mi','J','V','S','D'].map(x=>`<div class="ch">${x}</div>`).join('')}${cells}</div>
+ <div class="legend"><span><i class="x-vacanta"></i>Vacanță</span><span><i class="x-liber"></i>Zi liberă</span><span><i class="x-altfel"></i>Școala altfel</span><span><i class="x-verde"></i>Săptămâna verde</span><span><i class="dot"></i>Eveniment</span></div>
+ ${L.map(x=>`<div class="row"><span><b>${esc(fmtS(x.data))}${x.pana?' – '+esc(fmtS(x.pana)):''}</b> <span class="pill x-${x.tip}">${esc(excName(x.tip))}</span><div class="small">${esc(x.nota||'')}</div></span>${ro?'':`<span class="r"><button class="sm ghost" data-a="exc-edit" data-id="${x.id}">Modifică</button></span>`}</div>`).join('')}
+ ${E.map(d=>`<div class="row"><b>${esc(fmtS(d))}</b><span class="small">${esc(evs[d].join(', '))}</span></div>`).join('')}</div>`}
+V_.calendar=()=>{const ag=agenda(35);
+ return `<div class="between"><h2>Orar și calendar</h2>${ro?'':'<button class="pri" data-a="exc-new">Zi liberă, vacanță sau săptămână specială</button>'}</div>${monthView()}
+ <div class="card"><div class="between"><h3>Orarul săptămânii</h3>${ro?'':'<button class="sm" data-a="orar-edit">Modifică orarul</button>'}</div><div class="ott">${[1,2,3,4,5].map(d=>`<div class="c"><b>${ZILE[d]}</b>${(S.orar.zile[d]||[]).map(x=>`<div class="small">${esc(x)}</div>`).join('')||'<div class="mute">—</div>'}</div>`).join('')}</div></div>
+ <div class="card"><div class="between"><h3>Ce intră automat în ghiozdan</h3>${ro?'':'<button class="sm" data-a="obj-edit">Modifică</button>'}</div>${Object.entries(S.setari.obiecte||{}).map(([m,o])=>`<div class="row"><b>${esc(m)}</b><span class="small">${esc(o)}</span></div>`).join('')||'<p class="empty">ex. Sport: trening.</p>'}</div>
+ <div class="card"><div class="between"><h3>Următoarele 5 săptămâni</h3>${ro?'':'<button class="say sm" data-a="m-sapt">Rezumat pe grup</button>'}</div>${ag.map(a=>`<div class="row"><span style="min-width:110px"><b>${esc(fmtS(a.d))}</b></span><span class="pill ${a.c||''}">${esc(a.k)}</span><span class="small">${esc(a.t)}</span></div>`).join('')||'<p class="empty">Nimic în calendar.</p>'}</div>`};
+
+/* DECIZII */
+V_.decizii=()=>{const open=S.decizii.items.filter(d=>!d.inchisa),closed=S.decizii.items.filter(d=>d.inchisa);
+ const how=(PLAT==='fb'||PLAT==='dm')?(ro?'Votezi aici, pentru copilul tău. Un vot pe copil; dacă votează amândoi părinții, rămâne ultimul vot.':'Părinții votează aici, în aplicație, câte un vot pe copil. Cine votează pe WhatsApp: treci-i votul la „Voturi pe copii” sau scrie totalul la „Modifică”. Rezultatul și regula se calculează singure.'):'WhatsApp nu lasă nicio aplicație să-i citească sondajele, așa că rezultatele le aduci tu, în două feluri: scrii totalurile de pe WhatsApp la „Modifică” (ex. 16, 1) sau bifezi votul fiecărui copil. Rezultatul și regula („majoritate” sau „acordul tuturor”) se calculează singure.';
+ return `<div class="between"><h2>Sondaje și decizii</h2>${ro?'':'<button class="pri" data-a="dec-new">Sondaj nou</button>'}</div><details class="how"><summary>Cum funcționează?</summary><p class="mute">${how}</p></details>
+ ${open.map(decCard).join('')||'<p class="empty">Niciun sondaj deschis.</p>'}${closed.length?`<details class="card"><summary style="font-weight:800;cursor:pointer;min-height:40px;display:flex;align-items:center">Încheiate (${closed.length})</summary>${closed.map(decCard).join('')}</details>`:''}`};
+const allVotes=d=>Object.assign({},d.voturi,VOT[d.id]||{});
+function decCard(d){const r=decRes(d),vv=allVotes(d),miss=kids().filter(c=>vv[c.id]==null);const ok=/Aprobat/.test(r.verdict),app=VOT[d.id]||{};
+ let me='';if(ro&&(PLAT==='fb'||PLAT==='dm')&&!d.inchisa){const c=kid(MYKID);me=c?`<div class="mine-vote"><b>Votul tău, pentru ${esc(c.nume)}:</b><div class="btns">${d.opt.map((o,i)=>`<button class="pub ${vv[c.id]===i?'pri':''}" data-a="vote-app" data-id="${d.id}" data-i="${i}">${esc(o)}</button>`).join('')}</div></div>`:'<p class="mute small">Alege copilul pe prima pagină ca să poți vota.</p>'}
+ return `<div class="card"><div class="between"><h3>${esc(d.q)}</h3><span class="pill ${ok?'':d.inchisa?'g':'y'}">${esc(r.verdict)}</span></div><div class="mute">${{majoritate:'Regula: majoritate',unanimitate:'Regula: acordul tuturor (banii fondului)',informativ:'Sondaj informativ'}[d.regula]}${d.termen?' · termen '+esc(fmtS(d.termen)):''}</div>
+ ${d.opt.map((o,i)=>`<div class="between small" style="margin-top:6px"><span>${i+1}. ${esc(o)}</span><b>${r.c[i]}</b></div><div class="bar2"><i style="width:${r.n?Math.min(100,Math.round(r.c[i]/r.n*100)):0}%"></i></div>`).join('')}
+ ${d.nota?`<p class="small">${esc(d.nota)}</p>`:''}${me}
+ ${ro?'':`<details style="margin-top:8px" ${V.od===d.id?'open':''}><summary style="cursor:pointer;font-weight:700">Voturi pe copii${miss.length&&!d.inchisa?' · lipsesc '+miss.length:''}</summary>${kids().map(c=>`<div class="kid"><span class="n">${esc(nm(c))}${app[c.id]!=null?' <span class="pill">în aplicație</span>':''}</span><span class="r">${d.opt.map((o,i)=>`<button class="sm ${vv[c.id]===i?'pri':''}" data-a="vote" data-id="${d.id}" data-c="${c.id}" data-i="${i}">${i+1}</button>`).join('')}</span></div>`).join('')}</details>
+ <div class="btns"><button class="say sm" data-a="dec-wa" data-id="${d.id}">Sondaj pe WhatsApp</button><button class="say sm" data-a="m-dec" data-id="${d.id}" data-k="vot">Mesaj cu link</button>${!d.inchisa&&miss.length&&Object.keys(vv).length?`<button class="say sm" data-a="m-dec" data-id="${d.id}" data-k="lipsa">Cine n-a votat</button>`:''}<button class="say sm" data-a="m-dec" data-id="${d.id}" data-k="rez">Rezultat</button><button class="sm" data-a="dec-close" data-id="${d.id}">${d.inchisa?'Redeschide':'Închide'}</button><button class="sm" data-a="dec-edit" data-id="${d.id}">Modifică</button>${delBtn('decizii',d.id)}</div>`}</div>`}
+
+/* LUNI DULCI */
+V_.dulci=()=>{const r=S.rotatie,ms=mondays(),t=today(),cnt={};Object.values(r.slots).flat().forEach(id=>cnt[id]=(cnt[id]||0)+1);
+ return `<div class="between"><h2>${esc(r.titlu)}</h2>${ro?'':`<span class="r"><button data-a="rot-edit">Setări</button><button class="pri" data-a="rot-auto">Completează automat</button></span>`}</div><p class="mute">${esc(r.nota||'')}${ro?'':' Completarea automată pune pe zilele libere familiile care au adus cel mai rar. Zilele libere din calendar sunt sărite.'}</p>${docsHtml(r.docs)}
+ ${!ro&&!r.start&&!(r.zile||[]).length?'<div class="warn">Alege data de început sau zilele din Setări.</div>':''}
+ <div class="card">${ms.map(d=>{const who=r.slots[d]||[],past=d<t;return `<div class="row" style="${past?'opacity:.6':''}"><b style="min-width:96px">${esc(fmtS(d))}</b><span style="flex:1">${who.map(id=>`<span class="pill">${esc(nm(kid(id))||'?')}${ro?'':` <button class="ghost sm" style="min-height:20px;padding:0 4px" data-a="rot-rm" data-d="${d}" data-c="${id}" aria-label="Scoate">×</button>`}</span>`).join(' ')||(past?'<span class="mute">—</span>':'<span class="mute">liber</span>')}</span>
+ ${ro?'':`<span class="r">${who.length<(+r.perData||1)&&!past?`<select data-rot="${d}" style="width:auto;min-height:36px" aria-label="Alege familia"><option value="">+ familie</option>${kids().map(c=>`<option value="${c.id}">${esc(nm(c))} (${cnt[c.id]||0})</option>`).join('')}</select>`:''}${!past?`<button class="say sm" data-a="m-dulci" data-d="${d}">Mesaj</button>`:''}</span>`}</div>`}).join('')||'<p class="empty">Nicio zi de luni.</p>'}</div>`};
+
+/* LISTE */
+function msgListaPriv(l,c){return `Bună ziua! Pentru „${l.titlu}”${l.termen?' (termen '+fmt(l.termen)+')':''} încă nu am primit de la ${c.nume}. Dacă l-ați trimis deja, ignorați mesajul. Mulțumesc!${sig()}`}
+V_.liste=()=>`<div class="between"><h2>Liste de bifat</h2><button class="pri" data-a="lst-new">Listă nouă</button></div><details class="how"><summary>Cum funcționează?</summary><p class="mute">Pentru tot ce strângi de la fiecare copil: desene, acorduri semnate, fișe medicale. Bifele le vezi doar tu. Fiecare părinte vede pe prima pagină doar ce are el de predat, dacă nu ascunzi lista.</p></details>`+
+ (S.liste.items.map(l=>{const ks=target(l.tinta).sort((a,b)=>pnm(a).localeCompare(pnm(b),'ro')),d=ks.filter(c=>l.bifat[c.id]).length,ev=S.evenimente.items.find(e=>e.id===l.ev);return `<div class="card"><div class="between"><h3>${esc(l.titlu)}</h3><span class="mute">${d} din ${ks.length}</span></div><div class="mute small">${[l.termen?'termen '+fmt(l.termen)+' ('+cand(l.termen)+')':'',ev?'pentru '+ev.titlu:'',l.ascuns?'ascunsă de părinți':''].filter(Boolean).map(esc).join(' · ')}</div>${l.nota?`<p class="small">${esc(l.nota)}</p>`:''}<div class="bar2"><i style="width:${ks.length?Math.round(d/ks.length*100):0}%"></i></div>
+ <details ${V.ol===l.id?'open':''}><summary style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center">Bifează cine a predat</summary>${ks.map(c=>`<div class="kid"><button class="tick ${l.bifat[c.id]?'on':''}" data-a="lst-t" data-id="${l.id}" data-c="${c.id}" aria-label="${esc(nm(c))}">${l.bifat[c.id]?'✓':''}</button><span class="n">${esc(pnm(c))}<span class="mute small" style="display:block;font-weight:600">${esc(nm(c))}</span></span></div>`).join('')}</details>
+ <div class="btns">${d<ks.length?`<button class="say sm" data-a="m-lst-priv" data-id="${l.id}">Reamintire în privat (${ks.length-d})</button>`:''}<button class="say sm" data-a="m-lst" data-id="${l.id}">Pe grup</button><button class="sm" data-a="lst-edit" data-id="${l.id}">Modifică</button>${delBtn('liste',l.id)}</div></div>`}).join('')||'<p class="empty">Nicio listă.</p>');
+function lstForm(l){form(l?'Modifică lista':'Listă nouă',[{k:'titlu',l:'Ce strângem',req:1,ph:'ex. Acordul semnat pentru excursie'},{k:'termen',l:'Termen',t:'date'},{k:'tinta',l:'De la cine',t:'select',o:[['toti','Toți copiii'],['F','Fete'],['M','Băieți']]},{k:'ev',l:'Legată de un eveniment',t:'select',o:[['','—']].concat(S.evenimente.items.map(e=>[e.id,e.titlu]))},{k:'pr',l:'Legată de un proiect (pe prima pagină, titlul duce la proiect)',t:'select',o:[['','—']].concat(S.proiecte.items.map(x=>[x.id,x.titlu]))},{k:'nota',l:'Detalii',t:'area'},{k:'ascuns',l:'Ascunde-o de părinți (nu apare nici la „Pentru copilul meu”)',t:'check'}],l||{tinta:'toti'},v=>{if(l)Object.assign(l,v);else S.liste.items.unshift(Object.assign({id:uid(),bifat:{}},v));commit('liste')})}
+
+/* AVIZIER */
+const AVC=['Bani și plăți','Program și ghiozdan','Sănătate și absențe','Despre grupuri','Altele'];
+V_.avizier=()=>{const cat=a=>AVC.includes(a.cat)?a.cat:'Altele';
+ const item=a=>`<div class="av"><div class="between"><b>${esc(a.titlu)}</b>${a.fix?'<span class="pill">Pe prima pagină</span>':''}</div><p style="margin:4px 0;white-space:pre-line">${esc(a.text)}</p>${docsHtml(a.docs)}${ro?'':`<div class="btns"><button class="say sm" data-a="m-av" data-id="${a.id}">Trimite pe grup</button><button class="sm ghost" data-a="av-edit" data-id="${a.id}">Modifică</button></div>`}</div>`;
+ const extra={'Bani și plăți':`<div class="av"><div class="between"><b>Date de plată</b>${ro?'':'<button class="say sm" data-a="m-pay">Trimite pe grup</button>'}</div>${S.setari.iban?`<div>Cont: <b>${esc(S.setari.iban)}</b></div>`:ro?'':'<div class="warn" style="margin:6px 0">Contul nu e completat. Îl pui din Setări.</div>'}${S.setari.revolut?`<div>Revolut: <b>${esc(S.setari.revolut)}</b></div>`:''}${S.setari.cash?`<div class="small">${esc(S.setari.cash)}</div>`:''}</div>`,
+  'Program și ghiozdan':`<div class="av"><div class="between"><b>Orarul</b>${ro?'':'<button class="say sm" data-a="m-orar">Trimite pe grup</button>'}</div><div class="ott">${[1,2,3,4,5].map(d=>`<div class="c"><b>${ZILE[d]}</b><div class="small">${esc((S.orar.zile[d]||[]).join(', '))}</div></div>`).join('')}</div></div>`};
+ return `<div class="between"><h2>Avizier</h2>${ro?'':'<button class="pri" data-a="av-new">Informație nouă</button>'}</div><details class="how"><summary>Cum funcționează?</summary><p class="mute">Ce e bine de știut tot anul, pe teme. Documentele oficiale sunt la <a href="#documente">Documente</a>.</p></details>
+ <nav class="tabs" aria-label="Teme">${AVC.filter(c=>extra[c]||S.avizier.items.some(a=>cat(a)===c)).map(c=>`<a class="btn sm ghost" href="#av-${AVC.indexOf(c)}" data-a="av-go" data-v="${AVC.indexOf(c)}">${esc(c)}</a>`).join('')}</nav>
+ ${AVC.map((c,i)=>{const L=S.avizier.items.filter(a=>cat(a)===c);if(!L.length&&!extra[c])return '';return `<section class="card" id="av-${i}"><h3>${esc(c)}</h3>${extra[c]||''}${L.map(item).join('')}</section>`}).join('')}`};
+function avForm(a,pre={}){form(a?'Modifică':'Informație nouă',[{k:'titlu',l:'Titlu',req:1},{k:'cat',l:'Tema',t:'select',o:AVC.map(c=>[c,c])},{k:'text',l:'Textul',t:'area',req:1},DOCF,{k:'fix',l:'Pune-o și pe prima pagină',t:'check'},{k:'fd',l:'Ascunde de doamna învățătoare (e o surpriză)',t:'check'}],a?Object.assign({},a,{docs:docsTxt(a.docs)}):Object.assign({cat:'Altele'},pre),v=>{v.docs=parseDocs(v.docs);if(a)Object.assign(a,v);else S.avizier.items.push(Object.assign({id:uid()},v));commit('avizier')},a?`<div class="btns">${delBtn('avizier',a.id,'type="button"')}</div>`:'')}
+
+/* DOCUMENTE */
+const DOCC={pub:['Școala','Clasa','Formulare','Altele'],eu:['Șabloane','Contabilitate','Corespondență','Altele']};
+function docsView(priv){const L=priv?S.eu.docs:S.documente.items,C=priv?DOCC.eu:DOCC.pub;const cats=[...new Set([...C,...L.map(d=>d.cat||'Altele')])].filter(c=>L.some(d=>(d.cat||'Altele')===c));
+ return `<div class="between"><h2>${priv?'Șabloane și documentele mele':'Documente'}</h2>${ro?'':`<button class="pri" data-a="doc-new" data-p="${priv?1:''}">Adaugă</button>`}</div><details class="how"><summary>Cum funcționează?</summary><p class="mute">${priv?'Le vezi doar tu: modele de factură, aviz, cereri, procese-verbale. Fișierele stau în Google Drive; aici ții link-urile.':'Regulamentul școlii (ROI), formulare și alte documente oficiale. Se deschid din Google Drive.'}</p></details>
+ ${cats.map(c=>`<div class="card"><h3>${esc(c)}</h3>${L.filter(d=>(d.cat||'Altele')===c).map(d=>`<div class="row"><span>${safeUrl(d.link)?(fileKind(d.link)==='web'?`<a href="${esc(d.link)}" target="_blank" rel="noopener" style="font-weight:800">${esc(d.titlu)}</a>`:`<a href="${esc(fileUrl(d.link))}" class="pub" data-a="view" data-u="${esc(d.link)}" data-n="${esc(d.titlu)}" style="font-weight:800">${esc(d.titlu)}</a>`):`<b>${esc(d.titlu)}</b>`}${d.nota?`<div class="small mute">${esc(d.nota)}</div>`:''}</span>${ro?'':`<span class="r"><button class="sm ghost" data-a="doc-edit" data-id="${d.id}" data-p="${priv?1:''}">Modifică</button></span>`}</div>`).join('')}</div>`).join('')||`<p class="empty">${ro?'Niciun document încă.':'Niciun document încă. Pune fișierul în Google Drive, alege „Distribuie → Oricine are linkul”, apoi lipește linkul aici.'}</p>`}`}
+V_.documente=()=>docsView(false);V_.sabloane=()=>docsView(true);
+function docForm(d,priv){const L=priv?S.eu.docs:S.documente.items,C=priv?DOCC.eu:DOCC.pub;
+ form(d?'Modifică documentul':'Document nou',[{k:'titlu',l:'Numele',req:1,ph:priv?'ex. Model de factură':'ex. Regulamentul de ordine interioară (ROI)'},{k:'link',l:'Link (din Google Drive sau de pe site)',req:1,ph:'https://…',up:1},{k:'cat',l:'Unde îl pun',t:'select',o:C.map(c=>[c,c])},{k:'nota',l:'Notă (opțional)'}],d||{cat:C[0]},v=>{if(!safeUrl(v.link))return 'Linkul trebuie să înceapă cu https://';if(d)Object.assign(d,v);else L.push(Object.assign({id:uid()},v));commit(priv?'eu':'documente')},d?`<div class="btns">${delBtn(priv?'dpriv':'docs',d.id,'type="button"')}</div>`:'')}
+
+/* NOTIȚE */
+V_.notite=()=>{const N=[...S.eu.notite].sort((a,b)=>b.data.localeCompare(a.data)),open=N.filter(n=>!n.gata),done=N.filter(n=>n.gata);
+ return `<div class="between"><h2>Notițele mele</h2><button class="pri" data-a="note-new">Notiță nouă</button></div><details class="how"><summary>Cum funcționează?</summary><p class="mute">Lipește aici mesajele din grupul doamnei sau ce ai de rezolvat. Le vezi doar tu. Din fiecare faci, cu un buton, un eveniment, o temă, o informație pe avizier sau un mesaj pe grup.</p></details>
+ ${smp?`<div class="card"><div class="between"><span>Vrei ca Claude să citească mesajele și să propună singur ce trece unde?</span><a class="btn" href="#import">Citește cu Claude</a></div></div>`:''}
+ ${open.map(noteCard).join('')||'<p class="empty">Nicio notiță deschisă.</p>'}${done.length?`<details class="card"><summary style="font-weight:800;cursor:pointer;min-height:40px;display:flex;align-items:center">Rezolvate (${done.length})</summary>${done.map(noteCard).join('')}</details>`:''}`};
+function noteCard(n){return `<div class="card"><div class="between"><span class="mute small">${esc(fmtS(n.data))}${n.sursa?' · '+esc(n.sursa):''}</span><button class="sm ghost" data-a="note-edit" data-id="${n.id}">Modifică</button></div><p style="white-space:pre-line;margin:6px 0">${esc(n.text)}</p>
+ <div class="btns"><button class="sm" data-a="note-to" data-id="${n.id}" data-v="ev">Fă eveniment</button><button class="sm" data-a="note-to" data-id="${n.id}" data-v="tema">Fă temă</button><button class="sm" data-a="note-to" data-id="${n.id}" data-v="av">Pune pe avizier</button><button class="say sm" data-a="note-to" data-id="${n.id}" data-v="grup">Trimite pe grup</button><button class="sm ${n.gata?'':'pri'}" data-a="note-done" data-id="${n.id}">${n.gata?'Redeschide':'Rezolvat'}</button></div></div>`}
+function noteForm(n){form(n?'Modifică notița':'Notiță nouă',[{k:'text',l:'Textul',t:'area',req:1,ph:'Lipește mesajul doamnei sau scrie ce ai de făcut'},{k:'sursa',l:'De unde vine',t:'select',o:[['Grupul doamnei','Grupul doamnei'],['Grupul părinților','Grupul părinților'],['Școala','Școala'],['Pentru mine','Pentru mine']]},{k:'data',l:'Data',t:'date'}],n||{data:today(),sursa:'Grupul doamnei'},v=>{if(n)Object.assign(n,v);else S.eu.notite.push(Object.assign({id:uid(),gata:false},v));commit('eu')},n?`<div class="btns">${delBtn('note',n.id,'type="button"')}</div>`:'')}
+
+/* MAI MULT */
+V_.mai=()=>{const g=L=>L.map(([k,l])=>`<a href="#${k}"><span style="display:flex;gap:10px;align-items:center">${(IC[k]||IC.avizier).replace('<svg','<svg style="width:22px;height:22px;stroke:var(--blue);fill:none;stroke-width:2"')}${l}</span><span class="mute">›</span></a>`).join('');
+ const pub=MORE.filter(m=>m[2]!=='eu'),eu=MORE.filter(m=>m[2]==='eu');
+ return `<h2>Mai mult</h2><div class="card more">${g(pub)}</div>${eu.length?`<h3 class="grp">Doar pentru mine</h3><p class="mute small" style="margin-top:-4px">Părinții nu văd nimic de aici.</p><div class="card more">${g(eu)}</div>`:''}`};
+
+/* SETĂRI */
+V_.setari=()=>{const s=S.setari;const cont=PLAT==='fb'?`<div class="card"><h3>Contul tău</h3><p class="small">${esc(USER&&USER.email||'')}${ro?' · doar citire':' · poți modifica'}</p><div class="btns"><button class="pub" data-a="logout">Ieși din cont</button></div></div>`:'';
+ const my=LOCK()?(kid(MYKID)?`<div class="card"><h3>Copilul tău</h3><p><b>${esc(nm(kid(MYKID)))}</b></p></div>`:''):`<div class="card"><h3>Copilul tău</h3><p class="mute small">După el vezi pe prima pagină ce ai de plătit și de predat.</p><select id="mykid" aria-label="Copilul tău"><option value="">Alege copilul</option>${kids().map(c=>`<option value="${c.id}" ${MYKID===c.id?'selected':''}>${esc(nm(c))}</option>`).join('')}</select></div>`;
+ if(ro)return `<h2>Setări</h2>`+(PROF?'':my)+cont;
+ return `<h2>Setări și copie</h2>`+cont+cereriCard()+accesCard()+my+`<div class="card"><div class="btns" style="margin:0"><button class="pri" data-a="set-edit">Modifică setările</button></div><div class="f2" style="margin-top:10px">${[['Clasa',s.clasa],['Numele clasei',s.porecla],['Școala',s.scoala],['Doamna învățătoare',s.invatatoare],['Semnătura pe mesaje',s.semnatura],['An școlar',s.anScolar],['Ultima zi de școală',s.sfarsitAn?fmt(s.sfarsitAn):''],['Copii în clasă',s.nrCopii],['Dintre care fete',s.nrFete]].map(([l,v])=>`<div class="row"><span class="mute">${l}</span><span class="r"><b>${esc(v||'—')}</b></span></div>`).join('')}</div></div>
+ <div class="card"><h3>Copie de siguranță</h3><p class="mute">Tot caietul, ca text. Păstreaz-o, de exemplu pe mail.</p><div class="btns">${PLAT==='fb'||DL?'<button class="pri" data-a="bdl">Descarcă copia (fișier)</button>':''}<button data-a="backup">Copiază copia</button></div><label class="f" for="imp">Readu o copie (înlocuiește tot)</label><label class="btn up" style="display:inline-flex"><input type="file" id="impf" accept=".json,application/json,text/plain" hidden>Alege fișierul cu copia</label><textarea id="imp" placeholder="sau lipește aici textul copiei"></textarea><div class="btns"><button class="del" data-a="import">Încarcă copia</button></div></div>`};
+/* CALENDAR */
+function agenda(n){const t=today(),end=add(t,n),o=[];const inR=d=>d&&d>=t&&d<=end;
+ S.evenimente.items.forEach(e=>inR(e.data)&&o.push({d:e.data,k:'Eveniment',t:e.titlu+(e.ora?', '+e.ora:'')}));
+ S.orar.exceptii.forEach(e=>inR(e.data)&&o.push({d:e.data,k:excName(e.tip),t:(e.nota||'')+(e.pana?' (până '+fmtS(e.pana)+')':''),c:'y'}));
+ S.colectari.items.forEach(k=>k.status==='strangem'&&inR(k.termen)&&o.push({d:k.termen,k:'Termen plată',t:k.titlu,c:'r'}));
+ S.liste.items.forEach(l=>inR(l.termen)&&o.push({d:l.termen,k:'Termen',t:l.titlu,c:'r'}));
+ S.decizii.items.forEach(d=>!d.inchisa&&inR(d.termen)&&o.push({d:d.termen,k:'Sondaj',t:d.q}));
+ mondays().forEach(d=>inR(d)&&o.push({d,k:S.rotatie.titlu,t:(S.rotatie.slots[d]||[]).map(id=>nm(kid(id))).filter(Boolean).join(' și ')||'nimeni înscris',c:(S.rotatie.slots[d]||[]).length?'':'r'}));
+ birthdays(n).forEach(b=>o.push({d:b.d,k:'Zi de naștere',t:nm(b.c)}));if(!ro)occasions(n).forEach(x=>o.push({d:x.d,k:'Doamne',t:x.t}));
+ return o.sort((a,b)=>a.d.localeCompare(b.d))}
+
+/* DECIZII */
+function decForm(d){form(d?'Modifică sondajul':'Sondaj nou',[{k:'q',l:'Întrebarea',req:1},{k:'opt',l:'Variante (una pe rând)',t:'area'},{k:'regula',l:'Când e aprobat',t:'select',o:[['majoritate','Majoritate'],['unanimitate','Acordul tuturor (pentru banii din fond)'],['informativ','Doar informativ']]},{k:'termen',l:'Termen',t:'date'},{k:'manual',l:'Voturi deja numărate pe WhatsApp (ex. 16, 1)'},{k:'nota',l:'Notă'}],
+ d?Object.assign({},d,{opt:d.opt.join('\n'),manual:(d.manual||[]).join(', ')}):{opt:'Da\nNu',regula:'majoritate'},v=>{const o=v.opt.split('\n').map(x=>x.trim()).filter(Boolean);if(o.length<2)return 'Pune cel puțin două variante.';
+  const man=String(v.manual||'').split(/[,; ]+/).filter(Boolean).map(x=>+x||0);const n={q:v.q,opt:o,regula:v.regula,termen:v.termen,manual:man,nota:v.nota};
+  if(d)Object.assign(d,n);else S.decizii.items.unshift(Object.assign({id:uid(),data:today(),voturi:{},inchisa:false},n));commit('decizii')})}
+
+/* LUNI DULCI */
+/* PIERDUTE */
+V_.pierdute=()=>{const it=[...S.pierdute.items].sort((a,b)=>(a.rez-b.rez)||b.data.localeCompare(a.data));
+ return `<div class="between"><h2>Pierdute și găsite</h2><button class="pri" data-a="lost-new">Adaugă</button></div>`+(it.map(x=>`<div class="card" style="${x.rez?'opacity:.6':''}"><div class="between"><h3>${x.tip==='gasit'?'S-a găsit':'S-a pierdut'}: ${esc(x.ce)}</h3><span class="pill ${x.rez?'g':'y'}">${x.rez?'Rezolvat':'Deschis'}</span></div><div class="mute">${esc(fmtS(x.data))}${x.copil?' · '+esc(kid(x.copil)?.nume||''):''}</div>${x.det?`<p class="small">${esc(x.det)}</p>`:''}
+ <div class="btns"><button class="say sm" data-a="m-lost" data-id="${x.id}">Întreabă pe grup</button><button class="sm" data-a="lost-rez" data-id="${x.id}">${x.rez?'Redeschide':'Rezolvat'}</button>${delBtn('pierdute',x.id)}</div></div>`).join('')||'<p class="empty">Nimic pierdut. Deocamdată.</p>')};
+
+/* CADOURI */
+V_.cadouri=()=>{const P=S.cadouri.persoane,H=[...S.cadouri.istoric].sort((a,b)=>b.data.localeCompare(a.data)),occ=occasions(60);
+ return `<div class="between"><h2>Cadouri pentru doamne</h2><span class="r"><button data-a="pers-new">Persoană</button><button class="pri" data-a="ist-new">Notează un cadou</button></span></div>
+ ${occ.length?`<div class="card"><h3>Urmează</h3>${occ.map(o=>`<div class="row"><b style="min-width:96px">${esc(fmtS(o.d))}</b><span>${esc(o.t)}</span><span class="r mute">${esc(cand(o.d))}</span></div>`).join('')}</div>`:''}
+ <div class="grid two">${P.map(p=>{const last=H.filter(h=>h.pers===p.id).slice(0,3);return `<div class="card"><div class="between"><h3>${esc(p.nume)}</h3><span class="r"><button class="sm ghost" data-a="pers-edit" data-id="${p.id}">Modifică</button></span></div><div class="mute">${esc(p.rol||'')}${p.ziNume?' · ziua de nume '+esc(D(p.ziNume).toLocaleDateString('ro-RO',{day:'numeric',month:'long'})):''}</div>${p.pref?`<p class="small"><b>De știut:</b> ${esc(p.pref)}</p>`:''}${last.length?`<div class="small"><b>Ultimele:</b>${last.map(h=>`<div>• ${esc(fmtS(h.data))}, ${esc(h.ocazie)}: ${esc(h.ce)}</div>`).join('')}</div>`:''}</div>`}).join('')}</div>
+ <div class="card"><h3>Ce s-a dat până acum</h3><div class="scroll"><table><thead><tr><th>Data</th><th>Cui, la ce</th><th class="num">Sumă</th><th></th></tr></thead><tbody>${H.map(h=>`<tr><td style="white-space:nowrap">${esc(fmtS(h.data))}</td><td><b>${esc(P.find(p=>p.id===h.pers)?.nume||'')}</b>, ${esc(h.ocazie)}<div class="small">${esc(h.ce)}${h.sursa?' · '+esc(h.sursa):''}</div></td><td class="num">${h.suma?lei(h.suma):'—'}</td><td class="num"><button class="sm ghost" data-a="ist-edit" data-id="${h.id}">Modifică</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nimic notat.</td></tr>'}</tbody></table></div></div>`};
+
+/* AVIZIER */
+/* DIN GRUPUL DOAMNEI */
+const isD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function matchEv(e){const w=nrm(e.titlu).split(/\W+/).filter(x=>x.length>4);return S.evenimente.items.find(x=>{const xw=nrm(x.titlu).split(/\W+/);return w.some(t=>xw.includes(t))&&(!e.data||!x.data||x.data===e.data)})}
+function impPrompt(t,img){const s=S.setari,d=today();return `Ești asistentul reprezentantei părinților clasei ${s.clasa||''} (${s.scoala||''}). Azi e ${d}, ${fmt(d)}. Anul școlar ${s.anScolar||''}.
+Primești ${img?'o poză (de exemplu orarul sau o listă) și ':''}mesaje copiate din grupul de WhatsApp al doamnei învățătoare. Extrage DOAR ce e util părinților: evenimente, ce trebuie adus și când, teme, schimbări de orar, zile libere sau ieșiri mai devreme, sume de plătit, informații de ținut minte.
+Materiile se scriu prescurtat: CLR, MEM, AVAP, MM, DP, Religie, Sport, Engleză. Dacă la CLR apare „Ronți”, scrie „CLR (Ronți)”. Dacă e un orar pe toată săptămâna, pune-l la „orar” (1 = luni … 5 = vineri), altfel orar = null.
+Datele le scrii AAAA-LL-ZZ. „Mâine” sau o zi a săptămânii le calculezi față de data mesajului, dacă se vede, altfel față de azi. Dacă o dată e evident greșită (de exemplu luna), alege data logică din context. Nu inventa nimic ce nu scrie.
+Evenimente deja trecute în caiet (ca să le recunoști): ${S.evenimente.items.map(e=>e.titlu+(e.data?' '+e.data:'')).join('; ')||'niciunul'}.
+Răspunde DOAR cu JSON, fără alt text:
+{"orar":null,"evenimente":[{"titlu":"","data":"","ora":"","loc":"","descriere":"","tinutaF":"","tinutaB":"","deAdus":""}],"deAdus":[{"data":"","materie":"","text":""}],"teme":[{"data":"","materie":"","lucrat":"","tema":"","termen":""}],"exceptii":[{"data":"","pana":"","tip":"liber|vacanta|scurt|orar|info","nota":""}],"colectari":[{"titlu":"","pret":0,"termen":"","nota":""}],"info":[{"titlu":"","text":""}]}
+${t?'Mesajele, între cele două linii:\n-----\n'+t.slice(0,24000)+'\n-----':''}`}
+function impNorm(o){const A_=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'):[];const s=v=>typeof v==='string'?v.trim():(v==null?'':String(v));
+ let orar=null;if(o.orar&&typeof o.orar==='object'){orar={};let any=false;[1,2,3,4,5].forEach(d=>{const z=o.orar[d]||o.orar[String(d)];if(Array.isArray(z)&&z.length){orar[d]=z.map(s).filter(Boolean);any=true}});if(!any)orar=null}
+ const fd=v=>isD(s(v))?s(v):'';
+ return {orar,
+  evenimente:A_(o.evenimente).map(e=>({titlu:s(e.titlu),data:fd(e.data),ora:s(e.ora),loc:s(e.loc),descriere:s(e.descriere),tinutaF:s(e.tinutaF),tinutaB:s(e.tinutaB),deAdus:s(e.deAdus)})).filter(e=>e.titlu),
+  deAdus:A_(o.deAdus).map(x=>({data:fd(x.data),materie:s(x.materie),text:s(x.text)})).filter(x=>x.text),
+  teme:A_(o.teme).map(x=>({data:fd(x.data)||today(),materie:s(x.materie)||'Altele',lucrat:s(x.lucrat),tema:s(x.tema),termen:fd(x.termen)})).filter(x=>x.lucrat||x.tema),
+  exceptii:A_(o.exceptii).map(x=>({data:fd(x.data),pana:fd(x.pana),tip:EXC.some(e=>e[0]===s(x.tip))?s(x.tip):'info',nota:s(x.nota)})).filter(x=>x.data),
+  colectari:A_(o.colectari).map(x=>({titlu:s(x.titlu),pret:+x.pret||0,termen:fd(x.termen),nota:s(x.nota)})).filter(x=>x.titlu),
+  info:A_(o.info).map(x=>({titlu:s(x.titlu),text:s(x.text)})).filter(x=>x.titlu&&x.text)}}
+async function impRun(){const ta=$('#imptxt'),fi=$('#impimg');const t=ta?ta.value.trim():'',f=fi&&fi.files[0];IMP.txt=t;
+ if(!t&&!f){IMP.err='Lipește un mesaj sau alege o poză.';render();return}
+ if(!smp){IMP.err='Citirea automată merge în pagina publicată, deschisă în Claude.';render();return}
+ IMP.busy=true;IMP.err='';IMP.res=null;render();
+ try{const opts={modelTier:'default'};if(f){const lim=await smp.limits();if(!lim||!lim.images)throw {code:'noimg'};opts.images=[f]}
+  const r=await smp(impPrompt(t,!!f),opts);const m=String(r.text||'').match(/\{[\s\S]*\}/);const o=JSON.parse(m?m[0]:'{}');IMP.res=impNorm(o);IMP.sel={};
+  const R_=IMP.res;if(R_.orar)IMP.sel.orar=true;['evenimente','deAdus','teme','exceptii','colectari','info'].forEach(k=>R_[k].forEach((_,i)=>IMP.sel[k+i]=true))}
+ catch(e){const c=e&&e.code;IMP.err=c==='not_granted'?'Citirea nu e permisă aici.':c==='rate_limited'?'Prea multe încercări. Mai așteaptă puțin.':c==='noimg'?'Aici nu pot citi poze. Lipește textul.':'Nu am reușit să citesc. Încearcă din nou.'}
+ IMP.busy=false;render()}
+function impApply(){const r=IMP.res,sel=k=>!!IMP.sel[k];let n=0;
+ withUndo('Am adăugat în caiet.',['orar','evenimente','teme','colectari','avizier'],()=>{
+  if(r.orar&&sel('orar')){[1,2,3,4,5].forEach(d=>{if(r.orar[d])S.orar.zile[d]=r.orar[d]});n++}
+  r.evenimente.forEach((e,i)=>{if(!sel('evenimente'+i))return;n++;const ex=matchEv(e);if(ex){['data','ora','loc','descriere','tinutaF','tinutaB','deAdus'].forEach(f=>{if(e[f])ex[f]=e[f]})}else S.evenimente.items.push(Object.assign({id:uid(),planB:'',voluntariNec:0,voluntari:[],sarcini:[],colectare:''},e))});
+  r.deAdus.forEach((x,i)=>{if(!sel('deAdus'+i))return;n++;S.teme.items.push({id:uid(),data:today(),materie:x.materie||'Altele',lucrat:'',tema:'',deAdus:x.text,termen:x.data||nextSchool(today()),autor:'Din grupul doamnei'})});
+  r.teme.forEach((x,i)=>{if(!sel('teme'+i))return;n++;S.teme.items.push(Object.assign({id:uid(),deAdus:'',autor:'Din grupul doamnei'},x))});
+  r.exceptii.forEach((x,i)=>{if(!sel('exceptii'+i))return;n++;S.orar.exceptii.push(Object.assign({id:uid()},x))});
+  r.colectari.forEach((x,i)=>{if(!sel('colectari'+i))return;n++;S.colectari.items.unshift({id:uid(),titlu:x.titlu,mod:'fix',pret:x.pret,variante:'',tinta:'toti',termen:x.termen,status:'strangem',resp:'',link:'',nota:x.nota,fond:'',copii:{},contributii:[]})});
+  r.info.forEach((x,i)=>{if(!sel('info'+i))return;n++;S.avizier.items.push({id:uid(),titlu:x.titlu,text:x.text,fix:false})})});
+ if(!n){toast('N-ai bifat nimic.');return}IMP.res=null;IMP.txt='';render()}
+V_.import=()=>{const r=IMP.res;const cb=(k,html)=>`<label class="row" style="cursor:pointer;align-items:flex-start"><input type="checkbox" data-imp="${k}" ${IMP.sel[k]?'checked':''} style="width:22px;min-height:22px;margin-top:2px"><span style="flex:1">${html}</span></label>`;
+ let h=`<h2>Din grupul doamnei</h2><p class="mute">Copiază unul sau mai multe mesaje din grupul doamnei (sau exportul conversației) și lipește-le aici. Poți pune și o poză, de exemplu orarul nou. Claude le citește și îți propune ce să treci în caiet; tu bifezi ce păstrezi.</p>
+ <div class="card"><label class="f" for="imptxt">Mesajele doamnei</label><textarea id="imptxt" style="min-height:160px" placeholder="Lipește aici mesajele">${esc(IMP.txt)}</textarea>
+ <label class="f" for="impimg">Poză (opțional)</label><input type="file" id="impimg" accept="image/*">
+ ${IMP.err?`<p style="color:var(--red);font-weight:700">${esc(IMP.err)}</p>`:''}
+ <div class="btns"><button class="pri" data-a="imp-run" ${IMP.busy?'disabled':''}>${IMP.busy?'Citesc…':'Citește'}</button></div>
+ ${smp?'':'<p class="mute small">Citirea automată merge în pagina publicată, deschisă în Claude.</p>'}</div>`;
+ if(!r)return h;
+ const tot=(r.orar?1:0)+['evenimente','deAdus','teme','exceptii','colectari','info'].reduce((s,k)=>s+r[k].length,0);
+ if(!tot)return h+`<div class="card"><p class="empty">N-am găsit nimic de trecut în caiet în textul ăsta.</p></div>`;
+ h+=`<div class="card"><div class="between"><h3>Am găsit ${tot} ${tot===1?'lucru':'lucruri'}</h3><button class="pri" data-a="imp-apply">Adaugă ce am bifat</button></div><p class="mute">Verifică datele înainte. Ce se potrivește cu un eveniment existent îl completează, nu îl dublează.</p>`;
+ if(r.orar)h+=`<h3 style="margin-top:12px">Orar nou</h3>`+cb('orar',[1,2,3,4,5].map(d=>`<b>${ZILE[d]}:</b> ${esc((r.orar[d]||[]).join(', ')||'—')}`).join('<br>'));
+ if(r.evenimente.length)h+=`<h3 style="margin-top:12px">Evenimente</h3>`+r.evenimente.map((e,i)=>{const ex=matchEv(e);return cb('evenimente'+i,`<b>${esc(e.titlu)}</b> <span class="pill ${ex?'':'y'}">${ex?'completează: '+esc(ex.titlu):'nou'}</span><div class="small">${esc([e.data?fmt(e.data):'',e.ora,e.loc].filter(Boolean).join(' · '))}</div>${e.descriere?`<div class="small mute">${esc(e.descriere)}</div>`:''}${e.tinutaF?`<div class="small">Fete: ${esc(e.tinutaF)}</div>`:''}${e.tinutaB?`<div class="small">Băieți: ${esc(e.tinutaB)}</div>`:''}${e.deAdus?`<div class="small">De adus: ${esc(e.deAdus)}</div>`:''}`)}).join('');
+ if(r.deAdus.length)h+=`<h3 style="margin-top:12px">De adus</h3>`+r.deAdus.map((x,i)=>cb('deAdus'+i,`<b>${esc(x.data?fmtS(x.data):'Următoarea zi')}</b>${x.materie?' · '+esc(x.materie):''}: ${esc(x.text)}`)).join('');
+ if(r.teme.length)h+=`<h3 style="margin-top:12px">Teme și ce s-a lucrat</h3>`+r.teme.map((x,i)=>cb('teme'+i,`<b>${esc(fmtS(x.data))} · ${esc(x.materie)}</b>${x.lucrat?'<div class="small">La clasă: '+esc(x.lucrat)+'</div>':''}${x.tema?'<div class="small">Temă: '+esc(x.tema)+(x.termen?' (pentru '+esc(fmtS(x.termen))+')':'')+'</div>':''}`)).join('');
+ if(r.exceptii.length)h+=`<h3 style="margin-top:12px">Program schimbat</h3>`+r.exceptii.map((x,i)=>cb('exceptii'+i,`<b>${esc(fmtS(x.data))}${x.pana?' – '+esc(fmtS(x.pana)):''}</b> <span class="pill y">${esc(excName(x.tip))}</span> ${esc(x.nota)}`)).join('');
+ if(r.colectari.length)h+=`<h3 style="margin-top:12px">De plătit</h3>`+r.colectari.map((x,i)=>cb('colectari'+i,`<b>${esc(x.titlu)}</b>${x.pret?' · '+lei(x.pret):''}${x.termen?' · până '+esc(fmtS(x.termen)):''}<div class="small mute">${esc(x.nota)}</div>`)).join('');
+ if(r.info.length)h+=`<h3 style="margin-top:12px">De ținut minte (avizier)</h3>`+r.info.map((x,i)=>cb('info'+i,`<b>${esc(x.titlu)}</b><div class="small">${esc(x.text)}</div>`)).join('');
+ return h+`<div class="btns"><button class="pri" data-a="imp-apply">Adaugă ce am bifat</button><button data-a="imp-clear">Renunță</button></div></div>`};
+
+/* SETARI */
+/* ---------- actualizare unică a datelor (v3) ---------- */
+let MIGR=false;
+function migrate(){setTimeout(migrate4,200);if(S.setari.v3||!S.copii.items.length){MIGR=!!S.setari.v3;return}const ch=new Set();
+ const FAM={c01:'Negrea',c02:'Ilie',c03:'Temegan',c04:'Buharu',c05:'Lorint',c06:'Neagoe',c07:'Sofianu',c08:'Dobre',c09:'Boboc',c10:'Stama',c11:'Turtoi',c12:'Costache',c13:'Ene',c14:'Mancila',c15:'Nedelcu',c16:'Șerban',c17:'Drogeanu',c18:'Diaconu',c19:'Mihalascu',c20:'Badana',c21:'Chicioreanu',c22:'Munteanu',c23:'Calcan',c24:'Collavini',c25:'Onea',c26:'Candea',c27:'Bina',c28:'Bordeianu'};
+ S.copii.items.forEach(c=>{if(!c.familie&&FAM[c.id]){if(c.id==='c05'&&c.nume==='Sarah Lorint')c.nume='Sarah';if(!new RegExp(FAM[c.id],'i').test(c.nume))c.familie=FAM[c.id];ch.add('copii')}});
+ const CAT={a1:'Bani și plăți',a2:'Bani și plăți',a6:'Program și ghiozdan',a7:'Program și ghiozdan',a8:'Program și ghiozdan',a9:'Program și ghiozdan',a4:'Sănătate și absențe',a5:'Sănătate și absențe',a3:'Despre grupuri',a10:'Despre grupuri'};
+ S.avizier.items.forEach(a=>{if(!a.cat){a.cat=CAT[a.id]||'Altele';ch.add('avizier')}});
+ const EVL={l1:'e3',l2:'e4'};S.liste.items.forEach(l=>{if(!l.ev&&EVL[l.id]&&S.evenimente.items.some(e=>e.id===EVL[l.id])){l.ev=EVL[l.id];ch.add('liste')}});
+ [['2026-10-05','','liber','Ziua Internațională a Educației'],['2026-10-24','2026-11-01','vacanta','Vacanța de toamnă'],['2026-11-30','','liber','Sfântul Andrei'],['2026-12-01','','liber','Ziua Națională'],['2026-12-23','2027-01-10','vacanta','Vacanța de iarnă'],['2027-02-22','2027-02-28','vacanta','Vacanța de schi (Ilfov)'],['2027-04-24','2027-05-04','vacanta','Vacanța de primăvară'],['2027-06-01','','liber','Ziua Copilului'],['2027-06-19','2027-09-05','vacanta','Vacanța de vară']]
+  .forEach(([d,p,t,n])=>{if(!S.orar.exceptii.some(e=>e.data===d||(e.pana&&e.data<=d&&d<=e.pana&&e.tip===t))){S.orar.exceptii.push({id:uid(),data:d,pana:p,tip:t,nota:n,orar:''});ch.add('orar')}});
+ S.setari.v3=true;ch.add('setari');ch.forEach(k=>save(k))}
+
+async function migrate8(){if(S.setari.v8||!S.copii.items.length||mode!=='db'||ro)return;const ep=EPOCH;const has=S.copii.items.some(c=>c.tel||c.tel2||c.note);if(has){const cc=Object.assign({},S.contacte.c||{});S.copii.items.forEach(c=>{const o=cc[c.id]||{};cc[c.id]={tel:o.tel||c.tel||'',tel2:o.tel2||c.tel2||'',note:o.note||c.note||''}});S.contacte.c=cc;
+ /* întâi se scriu telefoanele în documentul privat; abia după ce scrierea a reușit se scot din lista copiilor */
+ try{await db.doc(pathOf('contacte')).set(clone(S.contacte))}catch(e){return}if(ep!==EPOCH)return;S.copii.items.forEach(c=>{delete c.tel;delete c.tel2;delete c.note});save('copii')}S.setari.v8=true;save('setari')}
+function migrate7(){setTimeout(migrate8,400);if(S.setari.v7||!S.copii.items.length)return;let ch=0;S.avizier.items.forEach(a=>{if((a.id==='a1'||a.id==='a2')&&a.fix){a.fix=false;ch=1}if(a.id==='a6'&&!a.fix){a.fix=true;ch=1}});if(ch)save('avizier');S.setari.v7=true;save('setari')}
+function migrate6(){setTimeout(migrate7,400);if(S.setari.v6||!S.copii.items.length)return;let j=JSON.stringify(S.proiecte);const R={'34413af4659232e4f6a621c759c41928':'63685f8d16ad868fe1bbff3241d9c48a','8a9eab61a8ee44581af88b3808b534dc':'eed581d08b96518f57bbc2d1b930379a','4e4e6bd30f62429864683a2ad258f86c':'8367c39e7167c77bda6fa9bf6bb4576d','34033d680744280de683d8f3a4a3c212':'c82c831b588e9b8d5d58f84b589a145b','f3c22917ea226cb4d01e5e15301b9cbf':'5acd8ad57601dcd8831b12b0a272ea8d'};const j0=j;for(const k in R)j=j.split(k).join(R[k]);if(j!==j0){S.proiecte=JSON.parse(j);save('proiecte')}S.setari.v6=true;save('setari')}
+function migrate5(){setTimeout(migrate6,400);if(S.setari.v5||!S.copii.items.length)return;if(!S.setari.porecla)S.setari.porecla='Steluțele de mare';S.setari.v5=true;save('setari')}
+function migrate4(){setTimeout(migrate5,400);if(S.setari.v4||!S.copii.items.length)return;const ch=new Set(),Y=u=>({n:u[0],u:'https://youtu.be/'+u[1]});
+ if(!S.proiecte.items.length){S.proiecte.items.push(
+  {id:uid(),titlu:'Călătoria în jurul lumii',tip:'calatorie',descriere:'Copiii învață literele alfabetului călătorind: la fiecare literă nouă „pleacă”, cu pașaportul doamnei, într-o țară care începe cu litera respectivă. Fiecare țară are album de călătorie, o fișă și, de obicei, o temă drăguță sau un cântec.',docs:[],zile:{},etape:[
+   {id:uid(),tara:'Anglia',litera:'A',data:'2026-10-09',ce:'Prima călătorie, odată cu litera A. Copiii au ilustrat prima pagină a albumului de călătorie.',tema:''},
+   {id:uid(),tara:'Mexic',litera:'M',data:'',ce:'',tema:''},
+   {id:uid(),tara:'Norvegia',litera:'N',data:'2026-11-09',ce:'Au plecat cu SeaStar Airlines. Au vorbit despre fiorduri, safari de balene și sushi. Întrebați-i ce au aflat și încurajați-i să folosească cuvintele noi.',tema:''},
+   {id:uid(),tara:'Italia',litera:'I',data:'2026-11-25',ce:'',tema:'Tema pentru părinți: la cină pregătiți pizza Margherita, iar după cină dansați tarantella napoletana.'},
+   {id:uid(),tara:'Olanda',litera:'O',data:'',ce:'',tema:''},{id:uid(),tara:'Maroc',litera:'M',data:'',ce:'',tema:''},{id:uid(),tara:'Ungaria',litera:'U',data:'',ce:'',tema:''},
+   {id:uid(),tara:'Egipt',litera:'E',data:'',ce:'',tema:'Fiecare își scrie numele cu simboluri egiptene (hieroglife).'}]},
+  {id:uid(),titlu:'Calendarul Generozității',tip:'zilnic',descriere:'O faptă generoasă în fiecare zi. După ce ai făcut-o, colorează steluța!',docs:[],zile:{},etape:[]});ch.add('proiecte')}
+ const e4=S.evenimente.items.find(e=>e.id==='e4'),e6=S.evenimente.items.find(e=>e.id==='e6');
+ if(e4&&!(e4.cantece||[]).length){e4.cantece=[['Steaua mea','XFNoybK5t00'],['Sania pornește','A-3vsUaS33Y'],['Hop, hop, hop! Dansul iernii','dhp-Urm3ZJM'],['Hai, copii, să colindăm!','c-fKqlV3DCs']].map(Y);ch.add('evenimente')}
+ if(e6&&!(e6.cantece||[]).length){e6.cantece=[Y(['Lume multă se adună (cântecul popular)','Ya-LZS6Vw8s'])];ch.add('evenimente')}
+ if(!S.documente.items.some(d=>/ROI|Regulament/i.test(d.titlu))){S.documente.items.push({id:uid(),titlu:'Regulamentul de organizare și funcționare (ROF)',cat:'Școala',link:'https://share.google/s09NbmebiaeVWTAdD',nota:''});ch.add('documente')}
+ S.setari.v4=true;ch.add('setari');ch.forEach(k=>save(k))}
+function render(){moreUpd();if(loaded&&!GATE&&!ro&&mode==='db'&&!MIGR){MIGR=true;setTimeout(migrate,300)}const t=tab();nav();const s=S.setari;const pre=GATE||!loaded;$('#h1').textContent=pre?'Clasa I B':(s.clasa?'Clasa '+s.clasa:'Caietul clasei');$('#sub').textContent=pre?'Steluțele de mare':(s.porecla||s.scoala||'Caietul clasei');
+ document.body.classList.toggle('gate',!!GATE);if(GATE){const keep={},fa=document.activeElement&&document.activeElement.id;$('#app').querySelectorAll('input[id]').forEach(i=>{if(i.value)keep[i.id]=i.value});$('#app').innerHTML=gateView()+COPY;Object.keys(keep).forEach(k=>{const i=document.getElementById(k);if(i&&!i.value)i.value=keep[k]});if(fa){const i=document.getElementById(fa);if(i&&i.focus)try{i.focus({preventScroll:true})}catch(e){}}return}
+ if(!loaded){$('#app').innerHTML='<p class="empty">Se încarcă…</p>';return}
+ $('#app').innerHTML=(V_[t]||V_.acasa)()+COPY;
+ const tp=$('#tpick');if(tp)tp.onchange=()=>{V.tday=tp.value;render()};const ff=$('#ffilt');if(ff)ff.onchange=()=>{V.fond=ff.value;render()}}
+
+/* ---------- acțiuni ---------- */
+const find=(arr,id)=>arr.find(x=>x.id===id);
+const A={
+ view:d=>viewFile(d.u,d.n),
+ dl:async d=>{if(!DL)return;try{const b=await (await fetch(d.u)).blob();let f=d.f||'fisier';if(!/\.[a-z0-9]{2,4}$/i.test(f))f+=({'image/jpeg':'.jpg','image/png':'.png','application/pdf':'.pdf'})[b.type]||'.pdf';await DL.save({filename:f,data:b});toast('Salvat')}catch(e){if(!e||e.code!=='declined')toast(e&&e.code==='host_unavailable'?'Deschide aplicația în browser ca să descarci.':'Nu am putut descărca.')}},
+ zoom:(d,b)=>b.classList.toggle('z'),
+
+ back:()=>{V.det=null;render()},bsub:d=>{V.sub=d.v;render()},tday:d=>{V.tday=d.d;render()},
+ 'm-maine':()=>compose('Pentru mâine',msgMaine),'m-sapt':()=>compose('Ce urmează',msgSapt),'m-zi':d=>compose('Ce s-a lucrat',()=>msgZi(d.d)),
+ 'm-absent':()=>{const a=$('#ab1').value,b=$('#ab2').value;if(!a||!b)return;const x=a<=b?a:b,y=a<=b?b:a,L=(V.abs||[]).map(kid).filter(Boolean);
+  compose(ro?'Ce s-a lucrat':L.length?'Pentru '+L.map(c=>c.nume).join(', '):'Pentru cine a lipsit',()=>msgAbsent(x,y),ro?{}:{people:()=>L.map(c=>({c,text:`Bună ziua! ${c.nume} a lipsit, așa că vă trimit ce s-a lucrat.\n\n`+msgAbsent(x,y)+sig()}))})},
+ 'abs-ask':()=>{const id=LOCK()?MYKID:(($('#ab_c')||{}).value||MYKID),c=kid(id);if(!c){toast('Alege copilul.');return}V.abc=id;let a=($('#ab1')||{}).value||today(),b=($('#ab2')||{}).value||a;if(b<a)[a,b]=[b,a];const z=a===b?(a===today()?'azi':'pe '+fmt(a)):`între ${fmt(a)} și ${fmt(b)}`;compose('Cerem tema pe grup',()=>`Bună ziua! ${c.nume} a lipsit ${z}. Ne poate trimite cineva o poză cu ce s-a lucrat la clasă și ce temă au? Mulțumim mult!`)},
+ 'abs-t':d=>{const A2=V.abs=V.abs||[],i=A2.indexOf(d.c);if(i>=0)A2.splice(i,1);else A2.push(d.c);render()},
+ 'teme-add':d=>temaForm(null,{d:d.d,m:d.m}),'teme-edit':d=>temaForm(find(S.teme.items,d.id)),
+ 'col-new':()=>colForm(),'col-edit':d=>colForm(find(S.colectari.items,d.id)),
+ 'col-open':d=>{V.det=d.id;if(location.hash!=='#bani'){V.keep=true;location.hash='bani'}else{render();scrollTo(0,0)}},
+ 'col-st':d=>{find(S.colectari.items,d.id).status=d.v;commit('colectari')},
+ pay:d=>{const k=find(S.colectari.items,d.id),c=kid(d.c),x=k.copii[d.c]=k.copii[d.c]||{};if(x.ok){x.ok=false;x.p=0;delete x.dt}else{if(!picked(k,x)){toast(k.mod==='var'?'Alege întâi varianta':'Scrie întâi câte bucăți');return}x.ok=true;x.p=due(k,c);x.dt=today()}commit('colectari')},
+ dist:d=>{const k=find(S.colectari.items,d.id),x=k.copii[d.c]=k.copii[d.c]||{};x.dist=!x.dist;commit('colectari')},
+ nu:d=>{const k=find(S.colectari.items,d.id),x=k.copii[d.c]=k.copii[d.c]||{};x.nu=!x.nu;commit('colectari')},
+ 'm-col':d=>{const k=find(S.colectari.items,d.id);const names=d.k==='remind';compose({anunt:'Anunț',remind:'Reamintire',lista:'Lista încasărilor',status:'Status',multumire:'Mulțumire'}[d.k]+': '+k.titlu,f=>msgCol(k,d.k,f),names?{toggle:'Pune și numele copiilor care n-au plătit'}:{})},
+ 'm-priv':d=>{const k=find(S.colectari.items,d.id);compose('Mesaje în privat: '+k.titlu,()=>msgCol(k,'remind',false),{people:()=>target(k.tinta).filter(c=>{const x=k.copii[c.id]||{};return !x.nu&&!x.ok&&picked(k,x)}).map(c=>({c,text:msgPriv(k,c)}))})},
+ 'contr-add':d=>{const k=find(S.colectari.items,d.id);form('Contribuție',[{k:'suma',l:'Suma (lei)',t:'number',req:1},{k:'ch',l:'Cum',t:'select',o:[['ING','ING'],['Revolut','Revolut'],['Cash','Cash'],['Alt cont','Alt cont']]},{k:'cine',l:'De la (doar pentru tine)'},{k:'data',l:'Data',t:'date'}],{data:today(),ch:'ING'},v=>{(k.contributii=k.contributii||[]).push(v);commit('colectari')})},
+ 'contr-del':d=>{const k=find(S.colectari.items,d.id);withUndo('Am șters contribuția.',['colectari'],()=>k.contributii.splice(+d.i,1))},
+ 'col-fond':d=>{const k=find(S.colectari.items,d.id),s=colStats(k);form('Trece în fond: '+k.titlu,[{k:'fond',l:'Fondul',t:'select',o:S.fonduri.items.map(f=>[f.id,f.nume])},{k:'tip',l:'Ce înregistrez',t:'select',o:[['out','Cheltuială: am plătit din fond'],['in','Intrare: banii strânși merg în fond']]},{k:'suma',l:'Suma (lei)',t:'number',req:1},{k:'doc',l:'Document',ph:'bon, factură'}],{fond:'fc',tip:'out',suma:s.strans},v=>{S.fonduri.miscari.push({id:uid(),fond:v.fond,data:today(),tip:v.tip,suma:v.suma,desc:k.titlu,cat:'Colectare',doc:v.doc});commit('fonduri');toast('Am trecut în fond.')})},
+ 'm-pay':()=>compose('Date de plată',()=>`Datele pentru plăți:${payInfo()||'\n(completează contul în Setări)'}${sig()}`),
+ 'fond-new':()=>form('Fond nou',[{k:'nume',l:'Nume',req:1},{k:'nota',l:'Pentru ce e',t:'area'}],{},v=>{S.fonduri.items.push(Object.assign({id:uid()},v));commit('fonduri')}),
+ 'fond-edit':d=>{const f=find(S.fonduri.items,d.id);form('Modifică fondul',[{k:'nume',l:'Nume',req:1},{k:'nota',l:'Pentru ce e',t:'area'}],f,v=>{Object.assign(f,v);commit('fonduri')})},
+ 'mv-new':d=>mvForm(null,d.f,d.t),'mv-edit':d=>mvForm(find(S.fonduri.miscari,d.id)),
+ 'm-fond':d=>{const mv=S.fonduri.miscari.filter(m=>m.fond===d.id).map(m=>m.data).sort();const first=mv[0]||today();form('Raport: de la ce dată?',[{k:'from',l:'De la',t:'date',req:1}],{from:first},v=>{setTimeout(()=>compose('Raport pe grup',()=>msgFond(d.id,v.from)),0)})},
+ 'ev-new':()=>evForm(),'ev-edit':d=>evForm(find(S.evenimente.items,d.id)),
+ 'ev-open':d=>{V.det=d.id;if(location.hash!=='#evenimente'){V.keep=true;location.hash='evenimente'}else{render();scrollTo(0,0)}},
+ 'm-ev':d=>compose('Anunț',()=>msgEv(find(S.evenimente.items,d.id))),'m-vol':d=>compose('Caut voluntari',()=>msgVol(find(S.evenimente.items,d.id))),
+ 'vol-del':d=>{const e=find(S.evenimente.items,d.id);e.voluntari.splice(+d.i,1);commit('evenimente')},
+ sar:d=>{const s=find(find(S.evenimente.items,d.id).sarcini,d.s);s.gata=!s.gata;commit('evenimente')},
+ 'sar-del':d=>{const e=find(S.evenimente.items,d.id);e.sarcini=e.sarcini.filter(s=>s.id!==d.s);commit('evenimente')},
+ 'kid-new':()=>kidForm(),'kid-edit':d=>kidForm(kid(d.id)),
+ 'kid-bulk':()=>form('Mai mulți copii deodată',[{k:'t',l:'Câte un copil pe rând: prenume, F sau B, părinte',t:'area',req:1,ph:'Ana, F, Ioana Popescu\nMatei, B, Radu Ionescu'}],{},v=>{v.t.split('\n').map(x=>x.trim()).filter(Boolean).forEach(r=>{const p=r.split(/\t|,|;/).map(x=>x.trim());S.copii.items.push({id:uid(),nume:p[0],gen:/^(b|m)/i.test(p[1]||'')?'M':'F',parinte:p[2]||'',tel:p[3]||'',zi:'',note:''})});commit('copii')}),
+ 'orar-edit':()=>form('Orarul săptămânii',[1,2,3,4,5].map(d=>({k:'d'+d,l:ZILE[d]+' (materii separate prin virgulă)'})),Object.fromEntries([1,2,3,4,5].map(d=>['d'+d,(S.orar.zile[d]||[]).join(', ')])),v=>{[1,2,3,4,5].forEach(d=>S.orar.zile[d]=v['d'+d].split(',').map(x=>x.trim()).filter(Boolean));commit('orar')}),
+ 'obj-edit':()=>form('Ce intră automat în ghiozdan',[{k:'t',l:'Câte o materie pe rând: materie = ce se aduce',t:'area',ph:'Sport = Trening și încălțăminte de sport\nEngleză = Caietul special de engleză'}],{t:Object.entries(S.setari.obiecte||{}).map(([a,b])=>a+' = '+b).join('\n')},v=>{const o={};v.t.split('\n').forEach(r=>{const i=r.indexOf('=');if(i>0)o[r.slice(0,i).trim()]=r.slice(i+1).trim()});S.setari.obiecte=o;commit('setari')}),
+ 'exc-new':()=>form('Zi liberă, vacanță sau săptămână specială',[{k:'data',l:'Data',t:'date',req:1},{k:'pana',l:'Până la (pentru vacanțe)',t:'date'},{k:'tip',l:'Ce se întâmplă',t:'select',o:EXC},{k:'orar',l:'Orarul din ziua aceea, dacă se schimbă (separat prin virgulă)'},{k:'nota',l:'Detalii',ph:'ex. Copiii termină la 11:00'}],{tip:'liber'},v=>{S.orar.exceptii.push(Object.assign({id:uid()},v));commit('orar')}),
+ 'exc-edit':d=>{const x=find(S.orar.exceptii,d.id);form('Modifică',[{k:'data',l:'Data',t:'date',req:1},{k:'pana',l:'Până la',t:'date'},{k:'tip',l:'Ce se întâmplă',t:'select',o:EXC},{k:'orar',l:'Orarul din ziua aceea, dacă se schimbă'},{k:'nota',l:'Detalii'}],x,v=>{Object.assign(x,v);commit('orar')},`<div class="btns">${delBtn('exc',x.id,'type="button"')}</div>`)},
+ 'dec-new':()=>decForm(),'dec-edit':d=>decForm(find(S.decizii.items,d.id)),
+ vote:d=>{V.od=d.id;const x=find(S.decizii.items,d.id),i=+d.i;if(x.voturi[d.c]===i)delete x.voturi[d.c];else x.voturi[d.c]=i;commit('decizii')},
+ 'dec-close':d=>{const x=find(S.decizii.items,d.id);x.inchisa=!x.inchisa;commit('decizii')},
+ 'm-dec':d=>{const x=find(S.decizii.items,d.id);compose({vot:'Sondaj',lipsa:'Cine n-a votat',rez:'Rezultat'}[d.k],()=>msgDec(x,d.k))},
+ 'rot-edit':()=>{const r=S.rotatie;form('Setări rotație',[{k:'titlu',l:'Nume',req:1},{k:'start',l:'Prima zi de luni (dacă nu dai zilele de mai jos)',t:'date'},{k:'zileTxt',l:'Zilele programate, câte una pe rând (gol = toate zilele de luni)',t:'area',ph:'07.12.2026\n14.12.2026'},{k:'perData',l:'Câte familii pe zi',t:'select',o:[['1','1'],['2','2'],['3','3']]},{k:'nota',l:'Descriere',t:'area'},Object.assign({},DOCF,{l:'Tabelul inițial sau alte fișiere (nume | link din Google Drive)'})],Object.assign({},r,{zileTxt:(r.zile||[]).map(d=>d.split('-').reverse().join('.')).join('\n'),docs:docsTxt(r.docs)}),v=>{const z=v.zileTxt.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean).map(x=>{let m=x.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);if(m)return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);m=x.match(/^\d{4}-\d{2}-\d{2}$/);return m?x:null});if(z.includes(null))return 'O dată nu e scrisă bine. Folosește forma 07.12.2026.';if(!z.length&&!v.start)return 'Pune prima zi de luni sau lista de zile.';r.titlu=v.titlu;r.start=v.start;r.nota=v.nota;r.docs=parseDocs(v.docs);r.perData=+v.perData;r.zile=[...new Set(z)].sort();commit('rotatie')})},
+ 'rot-auto':()=>{const r=S.rotatie,ms=mondays().filter(d=>d>=today()),cnt={};kids().forEach(c=>cnt[c.id]=0);Object.values(r.slots).flat().forEach(id=>{if(id in cnt)cnt[id]++});
+  withUndo('Am completat rotația.',['rotatie'],()=>{ms.forEach(d=>{const w=r.slots[d]=r.slots[d]||[];while(w.length<(+r.perData||1)){const c=Object.keys(cnt).filter(id=>!w.includes(id)).sort((a,b)=>cnt[a]-cnt[b]||kid(a).nume.localeCompare(kid(b).nume,'ro'))[0];if(!c)break;w.push(c);cnt[c]++}})})},
+ 'rot-rm':d=>{const w=S.rotatie.slots[d.d]||[];S.rotatie.slots[d.d]=w.filter(x=>x!==d.c);commit('rotatie')},
+ 'm-dulci':d=>compose(S.rotatie.titlu,()=>msgDulci(d.d)),
+ 'lst-new':()=>lstForm(),'lst-edit':d=>lstForm(find(S.liste.items,d.id)),
+ 'lst-t':d=>{V.ol=d.id;const l=find(S.liste.items,d.id);if(l.bifat[d.c])delete l.bifat[d.c];else l.bifat[d.c]=today();commit('liste')},
+ 'm-lst':d=>{const l=find(S.liste.items,d.id);compose('Reamintire',f=>msgLista(l,f),{toggle:'Pune și numele celor care n-au trimis'})},
+ 'lost-new':()=>form('Pierdut sau găsit',[{k:'tip',l:'Ce s-a întâmplat',t:'select',o:[['pierdut','S-a pierdut'],['gasit','S-a găsit']]},{k:'ce',l:'Ce anume',req:1,ph:'ex. caietul de matematică nr. 3'},{k:'copil',l:'Al cui / cine l-a găsit',t:'select',o:[['','—']].concat(kids().map(c=>[c.id,c.nume]))},{k:'det',l:'Detalii',t:'area'},{k:'data',l:'Data',t:'date'}],{tip:'pierdut',data:today()},v=>{S.pierdute.items.unshift(Object.assign({id:uid(),rez:false},v));commit('pierdute')}),
+ 'lost-rez':d=>{const x=find(S.pierdute.items,d.id);x.rez=!x.rez;commit('pierdute')},
+ 'm-lost':d=>{const x=find(S.pierdute.items,d.id);compose('Pierdute și găsite',()=>x.tip==='gasit'?`S-a găsit: *${x.ce}*.${x.det?'\n'+x.det:''}\nAl cui e? Scrieți-mi.${sig()}`:`Bună seara! ${x.copil?kid(x.copil)?.nume+' nu-și mai găsește':'Nu se mai găsește'} *${x.ce}*.${x.det?'\n'+x.det:''}\nVă rog să vă uitați prin ghiozdane, poate a ajuns din greșeală la altcineva. Mulțumesc!${sig()}`)},
+ 'pers-new':()=>persForm(),'pers-edit':d=>persForm(find(S.cadouri.persoane,d.id)),
+ 'ist-new':()=>istForm(),'ist-edit':d=>istForm(find(S.cadouri.istoric,d.id)),
+ 'av-new':()=>avForm(),'av-edit':d=>avForm(find(S.avizier.items,d.id)),
+ 'av-fix':d=>{const a=find(S.avizier.items,d.id);a.fix=!a.fix;commit('avizier')},
+ 'm-av':d=>{const a=find(S.avizier.items,d.id);compose(a.titlu,()=>`*${a.titlu}*\n${a.text}${sig()}`)},
+ 'm-orar':()=>compose('Orarul',()=>`*Orarul clasei ${S.setari.clasa}*\n\n`+[1,2,3,4,5].map(d=>`*${ZILE[d]}:* ${(S.orar.zile[d]||[]).join(', ')}`).join('\n')+(Object.keys(S.setari.obiecte||{}).length?'\n\n'+Object.entries(S.setari.obiecte).map(([a,b])=>`${a}: ${b}`).join('\n'):'')+sig()),
+ 'set-edit':()=>{const s=S.setari;form('Setări',[{k:'clasa',l:'Clasa',req:1},{k:'porecla',l:'Numele clasei (ex. Steluțele de mare)'},{k:'scoala',l:'Școala'},{k:'invatatoare',l:'Doamna învățătoare'},{k:'semnatura',l:'Semnătura pe mesaje'},{k:'anScolar',l:'An școlar'},{k:'sfarsitAn',l:'Ultima zi de școală',t:'date'},{k:'nrCopii',l:'Câți copii sunt în clasă',t:'number'},{k:'nrFete',l:'Dintre care fete',t:'number'},{k:'iban',l:'Contul (IBAN) pentru plăți'},{k:'revolut',l:'Revolut (telefon sau @nume)'},{k:'cash',l:'Plata cash: unde și când'}],s,v=>{Object.assign(s,v);commit('setari')})},
+ bdl:async()=>{const t=JSON.stringify(S),fn='copie-clasa-'+today()+'.json';
+  if(PLAT==='cl'){if(!DL)return;try{await DL.save({filename:fn,data:t});toast('Copia e salvată')}catch(e){if(!e||e.code!=='declined')toast(e&&e.code==='host_unavailable'?'Deschide aplicația în browser ca să descarci.':'Nu am putut salva copia.')}return}
+  const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Copia e descărcată')},
+ 'col-ord':()=>{V.ord=!V.ord;render()},
+ 'copy-t':(d,b)=>copyText(d.t,b),
+ 'dec-wa':d=>{const x=find(S.decizii.items,d.id);if(!x)return;const row=(lbl,t)=>`<div class="row"><span style="flex:1"><span class="mute small">${esc(lbl)}</span><br><b>${esc(t)}</b></span><button class="sm" data-a="copy-t" data-t="${esc(t)}">Copiază</button></div>`;
+  $('#panel').innerHTML=`<div class="between"><h2 style="margin:0">Sondaj pe WhatsApp</h2><button class="sm" data-a="shut">Închide</button></div>
+  <ol class="small" style="padding-left:20px"><li>Deschide grupul pe WhatsApp, apasă agrafa (sau +) și alege <b>Sondaj</b>.</li><li>Copiază de aici întrebarea și fiecare variantă și lipește-le pe rând.</li><li>Oprește „Permite mai multe răspunsuri”, apoi trimite.</li></ol>
+  ${row('Întrebarea',x.q)}${x.opt.map((o,i)=>row('Varianta '+(i+1),o)).join('')}
+  <div class="btns"><a class="btn say" href="https://wa.me/" target="_blank" rel="noopener">Deschide WhatsApp</a></div>
+  <p class="small mute">După vot: în WhatsApp apasă „Vezi voturile” pe sondaj. Aici, la „Voturi pe copii”, bifezi varianta fiecărei familii. Rezultatul se calculează singur și apare și cine n-a votat.</p>`;openSheet()},
+ 'm-pay-all':()=>compose('Reamintire plăți, toate colectările',()=>msgGroupAll(),{people:()=>unpaidAll().map(u=>({c:u.c,text:msgPrivAll(u.c,u.it)}))}),
+ backup:(d,b)=>{const t=JSON.stringify(S);copyText(t,b);const ta=$('#imp');if(ta&&!ta.value){ta.value=t;ta.select()}},
+ import:()=>{const ta=$('#imp');let n;try{n=JSON.parse(ta.value)}catch(e){toast('Textul nu e o copie validă');return}if(!n||!n.copii){toast('Textul nu e o copie validă');return}withUndo('Am încărcat copia.',KEYS,()=>{KEYS.forEach(k=>{if(n[k])S[k]=Object.assign(DEF[k](),n[k])})});MIGR=false},
+ 'imp-run':()=>impRun(),'imp-apply':()=>impApply(),'imp-clear':()=>{IMP.res=null;render()},
+ 'my-change':()=>setMy(''),
+ 'pay-more':d=>{const k=find(S.colectari.items,d.id),c=kid(d.c),x=k.copii[d.c]=k.copii[d.c]||{};const si=STAT.findIndex(s=>s[0]===k.status),showDist=si>=STAT.findIndex(s=>s[0]==='primit');
+  form(c.parinte||c.nume,[{k:'ch',l:'Cum a plătit',t:'select',o:[['','nu știu'],['ING','ING'],['Revolut','Revolut'],['Cash','Cash'],['Alt cont','Alt cont']]},{k:'p',l:'Suma primită (lei)',t:'number'},{k:'nu',l:'Nu participă',t:'check'}].concat(showDist?[{k:'dist',l:'A primit ce s-a cumpărat',t:'check'}]:[]),
+   {ch:x.ch||'',p:x.p||null,nu:!!x.nu,dist:!!x.dist},v=>{x.ch=v.ch;x.nu=v.nu;if(showDist)x.dist=v.dist;if(v.p!=null&&v.p>0){x.p=v.p;if(!x.ok){x.ok=true;x.dt=today()}}else if(v.p===0||v.p===null){if(x.ok&&v.p===0){x.ok=false;x.p=0;delete x.dt}}commit('colectari')})},
+ 'col-mv':d=>{const it=S.colectari.items,i=it.findIndex(x=>x.id===d.id);let j=i+(+d.d);while(j>=0&&j<it.length&&it[j].status==='incheiat')j+=(+d.d);if(j<0||j>=it.length)return;[it[i],it[j]]=[it[j],it[i]];commit('colectari')},
+ 'gift-t':d=>{const C=S.eu.contrib=S.eu.contrib||{},L=C[d.id]=C[d.id]||{};if(L[d.c]){withUndo('Am scos bifa.',['eu'],()=>{delete L[d.c]});return}giftForm(d.id,d.c)},
+ 'gift-more':d=>giftForm(d.id,d.c),
+ cm:d=>{V.cm=d.v;render()},
+ 'av-go':d=>{const el=document.getElementById('av-'+d.v);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},
+ 'm-lst-priv':d=>{const l=find(S.liste.items,d.id);compose('Reamintire în privat: '+l.titlu,()=>msgLista(l,false),{people:()=>target(l.tinta).filter(c=>!l.bifat[c.id]).sort((a,b)=>pnm(a).localeCompare(pnm(b),'ro')).map(c=>({c,text:msgListaPriv(l,c)}))})},
+ 'doc-new':d=>docForm(null,!!d.p),'doc-edit':d=>docForm(find(d.p?S.eu.docs:S.documente.items,d.id),!!d.p),
+ 'note-new':()=>noteForm(),'note-edit':d=>noteForm(find(S.eu.notite,d.id)),
+ 'note-done':d=>{const n=find(S.eu.notite,d.id);n.gata=!n.gata;commit('eu')},
+ 'note-to':d=>{const n=find(S.eu.notite,d.id),t=n.text;if(d.v==='ev')evForm(null,{descriere:t});else if(d.v==='tema')temaForm(null,{d:today(),t});else if(d.v==='av')avForm(null,{text:t});else compose('Mesaj pe grup',()=>t+sig())},
+ 'proj-new':()=>projForm(),'proj-open':d=>{POPEN.add(d.id);const go=()=>{const el=document.querySelector(`details.proj[data-pid="${CSS.escape(d.id)}"]`);if(el){el.open=true;el.scrollIntoView({block:'start'})}};if(location.hash!=='#proiecte'){location.hash='proiecte';setTimeout(go,120)}else{render();go()}},'proj-edit':d=>projForm(find(S.proiecte.items,d.id)),'proj-days':d=>daysForm(find(S.proiecte.items,d.id)),
+ 'st-new':d=>stageForm(find(S.proiecte.items,d.id)),'st-edit':d=>{const p=find(S.proiecte.items,d.id);stageForm(p,(p.etape||[]).find(x=>x.id===d.e))},
+ 'st-del':(d,b)=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sigur?';return}const p=find(S.proiecte.items,d.id);shut();withUndo('Am șters țara.',['proiecte'],()=>{p.etape=(p.etape||[]).filter(x=>x.id!==d.e)})},
+ 'm-stage':d=>{const p=find(S.proiecte.items,d.id),e=(p.etape||[]).find(x=>x.id===d.e);compose(p.titlu+': '+stageName(e),()=>msgStage(p,e))},
+ 'm-days':d=>{const p=find(S.proiecte.items,d.id);compose(p.titlu,()=>msgDays(p))},
+ 'vote-app':d=>voteApp(d),'w-send':()=>wSend(),
+ 'msg-done':d=>{const m=MESAJE.find(x=>x.id===d.id);if(m)FS.doc('mesaje/'+d.id).update({gata:!m.gata}).catch(()=>toast('Nu s-a salvat.'))},
+ 'msg-del':(d,b)=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sigur?';return}FS.doc('mesaje/'+d.id).delete().then(()=>toast('Am șters mesajul.')).catch(()=>toast('Nu s-a șters.'))},
+ 'msg-note':d=>{const m=MESAJE.find(x=>x.id===d.id);if(!m)return;S.eu.notite.push({id:uid(),data:today(),sursa:'Mesaj de la '+(m.nume||m.email||'un părinte'),text:m.text,gata:false});commit('eu');toast('Am făcut notiță.')},
+ login:()=>login(),logout:async()=>{AUTHERR='';AUTHMSG='';const ks=[...dirty];ks.forEach(k=>clearTimeout(timers[k]));for(const k of ks){try{await flush(k,EPOCH)}catch(e){}}if(AUTH)AUTH.signOut()},'g-in':()=>pwIn(),'g-new':()=>pwNew(),'g-reset':()=>pwReset(),'g-ver':()=>verified(),'g-cod':()=>codIntrare(),'acc-cod':d=>codNou(d.e),'g-resend':()=>resendVer(),'g-ask':()=>askAccess(),'cer-ok':d=>{const s=document.querySelector(`select[data-cer="${CSS.escape(d.id)}"]`),v=s&&s.value;if(!v){toast('Alege întâi copilul (sau „Doamna”).');if(s)s.focus();return}approve(d.id,true,v)},'cer-no':d=>approve(d.id,false),'go-setari':()=>{location.hash='setari'},
+ 'acc-edit':()=>form('Cine are acces',[{k:'admini',l:'Pot modifica (câte o adresă Gmail pe rând)',t:'area'},{k:'parinti',l:'Doar citesc: părinții (câte o adresă Gmail pe rând)',t:'area'}],{admini:ACC.admini.join('\n'),parinti:ACC.parinti.join('\n')},v=>{const L=s=>[...new Set(s.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];const a=L(v.admini),pp=L(v.parinti);const me=(USER&&USER.email||'').toLowerCase();if(!a.includes(me))return 'Păstrează-ți adresa ta la „Pot modifica”, altfel îți pierzi accesul.';FS.doc('acces/lista').set({admini:a,parinti:pp}).then(()=>toast('Am salvat lista de acces.')).catch(()=>toast('Nu s-a salvat lista.'))}),
+ copy:(d,b)=>copyText($('#msg').value,b),shut:()=>shut(),
+ undo:()=>{if(!UNDO)return;Object.entries(UNDO.prev).forEach(([k,v])=>S[k]=v);const ks=Object.keys(UNDO.prev);UNDO=null;$('#toast').classList.remove('show');commit(...ks)},
+ del:(d,b)=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sigur?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Șterge'}},4000);return}
+  const map={teme:['teme','items'],colectari:['colectari','items'],evenimente:['evenimente','items'],copii:['copii','items'],decizii:['decizii','items'],liste:['liste','items'],pierdute:['pierdute','items'],avizier:['avizier','items'],exc:['orar','exceptii'],mv:['fonduri','miscari'],ist:['cadouri','istoric'],pers:['cadouri','persoane'],docs:['documente','items'],proj:['proiecte','items'],dpriv:['eu','docs'],note:['eu','notite']};const [doc,arr]=map[d.k];
+  if($('#sheet').classList.contains('show'))shut();withUndo('Am șters.',[doc],()=>{S[doc][arr]=S[doc][arr].filter(x=>x.id!==d.id);if(V.det===d.id)V.det=null})}
+};
+function giftForm(kid_,cid){const C=S.eu.contrib=S.eu.contrib||{},L=C[kid_]=C[kid_]||{},x=L[cid],c=kid(cid);
+ form('A dat: '+pnm(c),[{k:'p',l:'Suma (lei)',t:'number'},{k:'ch',l:'Cum',t:'select',o:[['','—'],['ING','ING'],['Revolut','Revolut'],['Cash','Cash'],['Alt cont','Alt cont']]},{k:'dt',l:'Data',t:'date'}],x||{dt:today()},v=>{L[cid]={p:v.p||0,ch:v.ch,dt:v.dt};commit('eu')},x?`<div class="btns"><button type="button" class="del sm" data-a="gift-t" data-id="${kid_}" data-c="${cid}">Scoate bifa</button></div>`:'')}
+function mvForm(m,f,t){form(m?'Modifică':(t==='in'?'Intrare':'Cheltuială'),[{k:'fond',l:'Fondul',t:'select',o:S.fonduri.items.map(x=>[x.id,x.nume])},{k:'tip',l:'Tip',t:'select',o:[['out','Cheltuială'],['in','Intrare']]},{k:'data',l:'Data',t:'date',req:1},{k:'suma',l:'Suma (lei)',t:'number',req:1},{k:'desc',l:'Ce anume',req:1,ph:'ex. 4 topuri de hârtie A4'},{k:'cat',l:'Categorie',t:'select',o:[['Consumabile','Consumabile'],['Materiale','Materiale didactice'],['Cadouri','Cadouri'],['Copii','Pentru copii'],['Evenimente','Evenimente'],['Contribuții','Contribuții'],['Târg','Târg'],['Sold inițial','Sold inițial'],['Altele','Altele']]},{k:'doc',l:'Dovada',t:'select',o:[['bon','bon'],['factură','factură'],['chitanță','chitanță'],['extras','extras de cont'],['','fără document']]},DOCF],
+ m?Object.assign({},m,{docs:docsTxt(m.docs)}):{fond:f||'fc',tip:t||'out',data:today(),cat:t==='in'?'Contribuții':'Consumabile',doc:'bon'},v=>{v.docs=parseDocs(v.docs);if(m)Object.assign(m,v);else S.fonduri.miscari.push(Object.assign({id:uid()},v));commit('fonduri')},m?`<div class="btns">${delBtn('mv',m.id,'type="button"')}</div>`:'')}
+function persForm(p){form(p?'Modifică':'Persoană nouă',[{k:'nume',l:'Nume',req:1},{k:'rol',l:'Rol',ph:'ex. Engleză'},{k:'ziNume',l:'Ziua de nume',t:'date'},{k:'ziNastere',l:'Ziua de naștere',t:'date'},{k:'pref',l:'De știut (ce îi place, ce nu)',t:'area'}],p||{},v=>{if(p)Object.assign(p,v);else S.cadouri.persoane.push(Object.assign({id:uid()},v));commit('cadouri')},p?`<div class="btns">${delBtn('pers',p.id,'type="button"')}</div>`:'')}
+function istForm(h){form(h?'Modifică':'Notează un cadou',[{k:'pers',l:'Cui',t:'select',o:S.cadouri.persoane.map(p=>[p.id,p.nume])},{k:'data',l:'Data',t:'date',req:1},{k:'ocazie',l:'Ocazia',req:1,ph:'ex. 8 Martie'},{k:'ce',l:'Ce s-a dat',t:'area',req:1},{k:'suma',l:'Suma (lei)',t:'number'},{k:'sursa',l:'Din ce bani',t:'select',o:[['Colectă','Colectă'],['Fond','Fondul clasei'],['Târg','Banii de la târg']]}],h||{data:today(),sursa:'Colectă'},v=>{if(h)Object.assign(h,v);else S.cadouri.istoric.push(Object.assign({id:uid()},v));commit('cadouri')},h?`<div class="btns">${delBtn('ist',h.id,'type="button"')}</div>`:'')}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(e.target.id==='sheet'){shut();return}
+ const a=A[b.dataset.a];if(!a)return;if(ro&&!b.classList.contains('pub')&&!/^(m-zi|m-absent|my-change|back|bsub|tday|col-open|ev-open|copy|shut|login|logout|cm|av-go|view|zoom|dl)$/.test(b.dataset.a)){toast('Doar citire');return}
+ e.preventDefault();a(b.dataset,b,e)});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')shut()});
+document.addEventListener('change',e=>{if(e.target.id!=='impf'||!e.target.files[0])return;const f=e.target.files[0];f.text().then(t=>{const ta=$('#imp');if(ta){ta.value=t;toast('Am citit „'+f.name+'”. Apasă „Încarcă copia”.')}}).catch(()=>toast('Nu pot citi fișierul'));e.target.value=''});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-f]');if(!f)return;e.preventDefault();if(ro)return;const ev=find(S.evenimente.items,f.dataset.id);if(!ev)return;
+ if(f.dataset.f==='vol'){const n=f.n.value.trim();if(!n)return;ev.voluntari.push(n)}else{const t=f.t.value.trim();if(!t)return;ev.sarcini.push({id:uid(),text:t,cine:f.c.value.trim(),gata:false,acasa:f.h?f.h.value:''})}commit('evenimente')});
+document.addEventListener('change',e=>{const el=e.target.closest&&e.target.closest('select[data-sar-home]');if(!el||ro)return;const ev=find(S.evenimente.items,el.dataset.id),s=ev&&ev.sarcini.find(x=>x.id===el.dataset.sarHome);if(!s)return;s.acasa=el.value;commit('evenimente')});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.up){upFiles(el);return}if(el.id==='mykid'){setMy(el.value);return}if(el.id==='ab1'||el.id==='ab2'){V[el.id]=el.value;return}if(el.id==='ab_c'){V.abc=el.value;return}if(ro)return;
+ if(el.dataset.leg!=null){setLeg(el.dataset.leg,el.value).then(()=>toast('Am legat contul de copil.')).catch(()=>toast('Nu s-a salvat.'));return}
+ if(el.dataset.q){const k=find(S.colectari.items,el.dataset.q),x=k.copii[el.dataset.c]=k.copii[el.dataset.c]||{};x.q=+el.value||0;commit('colectari')}
+ else if(el.dataset.var){const k=find(S.colectari.items,el.dataset.var),x=k.copii[el.dataset.c]=k.copii[el.dataset.c]||{};x.v=el.value===''?null:+el.value;if(x.ok)x.p=due(k,kid(el.dataset.c));commit('colectari')}
+ else if(el.dataset.imp){IMP.sel[el.dataset.imp]=el.checked}
+ else if(el.dataset.ch){const k=find(S.colectari.items,el.dataset.ch),x=k.copii[el.dataset.c]=k.copii[el.dataset.c]||{};x.ch=el.value;commit('colectari')}
+ else if(el.dataset.rot&&el.value){const r=S.rotatie,w=r.slots[el.dataset.rot]=r.slots[el.dataset.rot]||[];if(!w.includes(el.value))w.push(el.value);commit('rotatie')}});
+document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{const a=document.activeElement;if(pend&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){pend=false;render()}},50)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('show'))shut()});
+addEventListener('hashchange',()=>{if($('#sheet').classList.contains('show'))shut();if(!V.keep)V.det=null;V.keep=false;render();scrollTo(0,0)});
+render();
+}
+</script>
+</body>
+</html>
